@@ -2624,6 +2624,7 @@ export default function Admin() {
   const [venues, setVenues] = useState([])
   const [venueForm, setVenueForm] = useState({ name: "", contactName: "", contactEmail: "", contactPhone: "", ownerNote: "" })
   const [venueCreating, setVenueCreating] = useState(false)
+  const [backingUp, setBackingUp] = useState(false)
   const [venueResetLink, setVenueResetLink] = useState(null)
   const [venueLinkCopied, setVenueLinkCopied] = useState(false)
 
@@ -2877,6 +2878,23 @@ export default function Admin() {
 
   const guestLinks = parseGuestLines(guestLines, guestSlug)
 
+  const downloadBackup = async () => {
+    setBackingUp(true)
+    try {
+      const token = await getAuth().currentUser.getIdToken()
+      const res = await fetch("/api/backup", { headers: { Authorization: `Bearer ${token}` } })
+      if (!res.ok) { alert("Backup failed — try again."); return }
+      const blob = await res.blob()
+      const a = document.createElement("a")
+      a.href = URL.createObjectURL(blob)
+      a.download = `lumivite-backup-${new Date().toISOString().slice(0, 10)}.json`
+      a.click()
+    } catch (e) {
+      alert("Backup failed — try again.")
+    }
+    setBackingUp(false)
+  }
+
   return (
     <div className="min-h-screen bg-[#0a0806] text-white" style={{ colorScheme: "dark" }}>
 
@@ -2889,6 +2907,11 @@ export default function Admin() {
         <div className="flex items-center gap-3">
           <button onClick={fetchAll} className="text-white/40 hover:text-white text-sm transition px-3 py-2 rounded-lg hover:bg-white/5">
             ↻ Refresh
+          </button>
+          <button onClick={downloadBackup} disabled={backingUp}
+            title="Download a full backup of your database as a JSON file"
+            className="text-white/40 hover:text-white text-sm transition px-3 py-2 rounded-lg hover:bg-white/5 disabled:opacity-50">
+            {backingUp ? "Backing up..." : "⬇ Download Backup"}
           </button>
           <button onClick={() => signOut(getAuth())}
             className="text-white/40 hover:text-white text-sm transition px-3 py-2 rounded-lg hover:bg-white/5">
