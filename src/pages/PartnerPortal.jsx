@@ -685,7 +685,7 @@ export default function PartnerPortal() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
               {[
                 { label: "Total Revenue", value: `$${totalRevenue.toLocaleString()}`, icon: "💵", color: "#3987e5" },
-                { label: "Total Cost", value: `$${totalCost.toLocaleString()}`, icon: "📦", color: "#d95926" },
+                { label: "Total Real Cost", value: `$${totalCost.toLocaleString()}`, icon: "📦", color: "#d95926" },
                 { label: "Total Gain", value: `${totalGain >= 0 ? "+" : "-"}$${Math.abs(totalGain).toLocaleString()}`, icon: totalGain >= 0 ? "📈" : "📉", color: totalGain >= 0 ? "#4ade80" : "#f87171" },
                 { label: "Outstanding Balance", value: `$${outstandingBalance.toLocaleString()}`, icon: "⏳", color: outstandingBalance > 0 ? "#facc15" : "#4ade80" },
               ].map((s, i) => (

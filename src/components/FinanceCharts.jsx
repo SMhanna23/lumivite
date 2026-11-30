@@ -92,7 +92,7 @@ export function RevenueVsCostChart({ events }) {
     <div className="relative">
       <div className="flex items-center gap-4 mb-2 text-xs text-white/60">
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: SERIES_REVENUE }} />Revenue</span>
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: SERIES_COST }} />Cost</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: SERIES_COST }} />Real Cost</span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" style={{ maxHeight: 280 }}>
         <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
@@ -110,7 +110,7 @@ export function RevenueVsCostChart({ events }) {
                 onMouseLeave={() => setHover(null)} />
               <rect x={costX} y={height - padding - costH} width={barW} height={costH} rx={3} fill={SERIES_COST}
                 opacity={hover?.key === `${m}-c` ? 1 : 0.85} style={{ cursor: "pointer" }}
-                onMouseEnter={() => setHover({ key: `${m}-c`, x: costX + barW / 2, y: height - padding - costH, label: `${monthLabel(m)} · Cost`, value: cost })}
+                onMouseEnter={() => setHover({ key: `${m}-c`, x: costX + barW / 2, y: height - padding - costH, label: `${monthLabel(m)} · Real Cost`, value: cost })}
                 onMouseLeave={() => setHover(null)} />
               <text x={gx + groupW / 2} y={height - padding + 16} textAnchor="middle" fontSize="9" fill="rgba(255,255,255,0.4)">
                 {monthLabel(m)}
