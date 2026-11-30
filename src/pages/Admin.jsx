@@ -2925,7 +2925,7 @@ export default function Admin() {
             { id: "rsvps", label: `RSVPs (${rsvps.length})`, icon: "💌" },
             { id: "guests", label: "Guest Links", icon: "🔗" },
             { id: "planner", label: "Planner Orders", icon: "🧑‍💼" },
-            { id: "venues", label: "Venues", icon: "🏛️" },
+            { id: "venues", label: "Partners", icon: "🏛️" },
             { id: "finance", label: "Finance", icon: "💰" },
           ].map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
@@ -3501,7 +3501,7 @@ export default function Admin() {
 
                   <div className="grid grid-cols-2 gap-3 mb-4">
                     <div>
-                      <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">Venue Name</label>
+                      <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">Partner Name</label>
                       <input value={venueForm.name} onChange={e => setVenueForm(f => ({ ...f, name: e.target.value }))}
                         placeholder="e.g. Phoenicia Ballroom"
                         className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#c9a96e]" />
@@ -3536,12 +3536,12 @@ export default function Admin() {
                   <button onClick={createVenue} disabled={venueCreating || !venueForm.name.trim() || !venueForm.contactEmail.trim()}
                     className="px-6 py-3 rounded-xl font-semibold text-sm text-black disabled:opacity-30 transition"
                     style={{ background: "#c9a96e" }}>
-                    {venueCreating ? "Creating..." : "🏛️ Create Venue Account"}
+                    {venueCreating ? "Creating..." : "🏛️ Create Partner Account"}
                   </button>
 
                   {venueResetLink && (
                     <div className="mt-4 p-4 rounded-xl border" style={{ borderColor: "rgba(74,222,128,0.3)", background: "rgba(74,222,128,0.06)" }}>
-                      <p className="text-[#4ade80] text-sm font-medium mb-2">✓ Venue created — send them this link to set their password:</p>
+                      <p className="text-[#4ade80] text-sm font-medium mb-2">✓ Partner created — send them this link to set their password:</p>
                       <div className="flex items-center gap-2">
                         <p className="text-white/70 text-xs font-mono truncate flex-1">{venueResetLink}</p>
                         <button onClick={() => { navigator.clipboard.writeText(venueResetLink); setVenueLinkCopied(true); setTimeout(() => setVenueLinkCopied(false), 2000) }}
@@ -3556,7 +3556,7 @@ export default function Admin() {
 
                   {venues.length > 0 && (
                     <div className="mt-8">
-                      <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">{venues.length} Venue{venues.length !== 1 ? "s" : ""}</p>
+                      <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">{venues.length} Partner{venues.length !== 1 ? "s" : ""}</p>
                       <div className="grid gap-2">
                         {venues.map(v => (
                           <div key={v.id} className="bg-white/3 border border-white/8 rounded-xl p-3 flex items-center gap-3 hover:border-white/15 transition">
