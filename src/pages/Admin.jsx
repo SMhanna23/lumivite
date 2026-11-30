@@ -4,6 +4,7 @@ import { db } from "../firebase"
 import { getAuth, signOut } from "firebase/auth"
 import { motion, AnimatePresence } from "framer-motion"
 import SeatingPanel from "../components/SeatingPanel"
+import DarkSelect from "../components/DarkSelect"
 
 // Order.jsx's time fields now use <input type="time">, which stores 24h "HH:MM" —
 // convert to a 12h "h:mm AM/PM" string for display on the invitation. Older orders
@@ -3196,19 +3197,16 @@ export default function Admin() {
                   {/* Invitation selector */}
                   <div className="mb-4">
                     <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">Select Order</label>
-                    <select value={guestSlug} onChange={e => setGuestSlug(e.target.value)}
+                    <DarkSelect value={guestSlug} onChange={setGuestSlug} placeholder="— Select an order —"
                       className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#c9a96e]"
-                      style={{ colorScheme: "dark" }}>
-                      <option value="">— Select an order —</option>
-                      {orders.map(o => {
+                      options={orders.map(o => {
                         const slug = o.slug || (o.template === "birthday"
                           ? `${o.groomName?.toLowerCase()}-birthday`.replace(/\s/g, "")
                           : o.template === "occasion"
                           ? `${o.groomName?.toLowerCase()}-occasion`.replace(/\s/g, "")
                           : `${o.groomName?.toLowerCase()}-${o.brideName?.toLowerCase()}`.replace(/\s/g, ""))
-                        return <option key={o.id} value={slug}>{orderTitle(o)}</option>
-                      })}
-                    </select>
+                        return { value: slug, label: orderTitle(o) }
+                      })} />
                   </div>
 
                   {/* Slug override */}

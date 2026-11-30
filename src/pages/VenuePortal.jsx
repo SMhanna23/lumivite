@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { getAuth, signOut } from "firebase/auth"
 import { useAuthRole } from "../hooks/useAuthRole"
+import DarkSelect from "../components/DarkSelect"
 
 const EVENT_TYPES = ["wedding", "corporate", "other"]
 const STATUSES = ["inquiry", "tentative", "confirmed", "cancelled", "completed"]
@@ -179,9 +180,7 @@ export default function VenuePortal() {
               </div>
               <div>
                 <label className={labelCls}>Event Type</label>
-                <select className={inputCls} style={{ colorScheme: "dark" }} value={form.eventType} onChange={e => setForm(f => ({ ...f, eventType: e.target.value }))}>
-                  {EVENT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
+                <DarkSelect className={inputCls} value={form.eventType} onChange={v => setForm(f => ({ ...f, eventType: v }))} options={EVENT_TYPES} />
               </div>
               <div>
                 <label className={labelCls}>Date</label>
@@ -201,9 +200,7 @@ export default function VenuePortal() {
               </div>
               <div>
                 <label className={labelCls}>Status</label>
-                <select className={inputCls} style={{ colorScheme: "dark" }} value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))}>
-                  {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
+                <DarkSelect className={inputCls} value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={STATUSES} />
               </div>
               <div>
                 <label className={labelCls}>Expected Guest Count</label>
@@ -220,9 +217,7 @@ export default function VenuePortal() {
             <div className="grid grid-cols-3 gap-4 mb-5">
               <div>
                 <label className={labelCls}>Status</label>
-                <select className={inputCls} style={{ colorScheme: "dark" }} value={form.deposit.status} onChange={e => setForm(f => ({ ...f, deposit: { ...f.deposit, status: e.target.value } }))}>
-                  {DEPOSIT_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
+                <DarkSelect className={inputCls} value={form.deposit.status} onChange={v => setForm(f => ({ ...f, deposit: { ...f.deposit, status: v } }))} options={DEPOSIT_STATUSES} />
               </div>
               <div>
                 <label className={labelCls}>Amount Paid ($)</label>
@@ -245,9 +240,7 @@ export default function VenuePortal() {
             <div className="grid gap-2 mb-5">
               {form.vendors.map(v => (
                 <div key={v.id} className="grid grid-cols-12 gap-2 items-center">
-                  <select className={`${inputCls} col-span-2`} style={{ colorScheme: "dark" }} value={v.role} onChange={e => updateVendor(v.id, "role", e.target.value)}>
-                    {VENDOR_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
-                  </select>
+                  <DarkSelect wrapperClassName="col-span-2" className={inputCls} value={v.role} onChange={val => updateVendor(v.id, "role", val)} options={VENDOR_ROLES} />
                   <input className={`${inputCls} col-span-3`} placeholder="Name" value={v.name} onChange={e => updateVendor(v.id, "name", e.target.value)} />
                   <input className={`${inputCls} col-span-2`} placeholder="Phone" value={v.phone} onChange={e => updateVendor(v.id, "phone", e.target.value)} />
                   <input className={`${inputCls} col-span-3`} placeholder="Email" value={v.email} onChange={e => updateVendor(v.id, "email", e.target.value)} />
