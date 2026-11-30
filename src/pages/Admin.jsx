@@ -17,6 +17,25 @@ function formatTime12(t) {
   return `${h}:${m[2]} ${ampm}`
 }
 
+// Shared by the Guest Links tab's live preview and its auto-save effect, so
+// the saved guestList (used by Dashboard.jsx to compute who hasn't RSVP'd)
+// always matches exactly what's shown/generated on screen.
+function parseGuestLines(guestLines, guestSlug) {
+  return guestLines
+    .split("\n")
+    .map(l => l.trim())
+    .filter(Boolean)
+    .map(line => {
+      const parts = line.split(",")
+      const name = parts[0].trim()
+      const parsed = parseInt(parts[1]?.trim())
+      const persons = !isNaN(parsed) && parsed > 0 ? parsed : null
+      const hideGifts = /^(no|n|hide)\b/i.test(parts[2]?.trim() || "")
+      const url = `https://www.lumivite.net/i/${guestSlug}?gn=${encodeURIComponent(name)}${persons ? `&np=${persons}` : ""}${hideGifts ? "&hg=1" : ""}`
+      return { name, persons, hideGifts, url }
+    })
+}
+
 const STATUS_CONFIG = {
   pending_payment: { label: "Awaiting Payment", color: "#f97316", bg: "#f9731620" },
   paid:            { label: "Paid ✓",           color: "#60a5fa", bg: "#60a5fa20" },
@@ -2526,6 +2545,21 @@ export default function Admin() {
   const [guestSlug, setGuestSlug] = useState("")
   const [guestLines, setGuestLines] = useState("")
   const [guestCopied, setGuestCopied] = useState(null)
+  const [guestListSaveStatus, setGuestListSaveStatus] = useState("idle") // idle | saving | saved | error
+  useEffect(() => {
+    if (!guestSlug || !guestLines.trim()) return
+    setGuestListSaveStatus("saving")
+    const t = setTimeout(async () => {
+      try {
+        const list = parseGuestLines(guestLines, guestSlug).map(g => ({ name: g.name, persons: g.persons, hideGifts: g.hideGifts }))
+        await updateDoc(doc(db, "invitations", guestSlug), { guestList: list })
+        setGuestListSaveStatus("saved")
+      } catch {
+        setGuestListSaveStatus("error")
+      }
+    }, 1000)
+    return () => clearTimeout(t)
+  }, [guestSlug, guestLines])
   const [sentLinks, setSentLinks] = useState(new Set())
   useEffect(() => {
     if (!guestSlug) { setSentLinks(new Set()); return }
@@ -2804,20 +2838,7 @@ export default function Admin() {
   })()
   const monthLabel = key => key === "Unknown" ? "Unknown Date" : new Date(key + "-02").toLocaleDateString("en-US", { month: "long", year: "numeric" })
 
-  const guestLinks = guestLines
-    .split("\n")
-    .map(l => l.trim())
-    .filter(Boolean)
-    .map(line => {
-      const parts = line.split(",")
-      const name = parts[0].trim()
-      const parsed = parseInt(parts[1]?.trim())
-      const persons = !isNaN(parsed) && parsed > 0 ? parsed : null
-      // 3rd field hides the gift registry for this guest's link — "no"/"n"/"hide" (case-insensitive)
-      const hideGifts = /^(no|n|hide)\b/i.test(parts[2]?.trim() || "")
-      const url = `https://www.lumivite.net/i/${guestSlug}?gn=${encodeURIComponent(name)}${persons ? `&np=${persons}` : ""}${hideGifts ? "&hg=1" : ""}`
-      return { name, persons, hideGifts, url }
-    })
+  const guestLinks = parseGuestLines(guestLines, guestSlug)
 
   return (
     <div className="min-h-screen bg-[#0a0806] text-white">
@@ -3198,6 +3219,13 @@ export default function Admin() {
                     <p className="text-white/20 text-xs mt-1">
                       {guestLines.split("\n").filter(l => l.trim()).length} guests · Format: <span className="font-mono">Name</span>, <span className="font-mono">Name, 2</span>, or <span className="font-mono">Name, 2, NO</span> (NO hides the gift registry for that guest)
                     </p>
+                    {guestSlug && guestLines.trim() && (
+                      <p className="text-xs mt-1" style={{ color: guestListSaveStatus === "error" ? "#f87171" : guestListSaveStatus === "saved" ? "#4ade80" : "rgba(255,255,255,0.25)" }}>
+                        {guestListSaveStatus === "saving" && "Saving list..."}
+                        {guestListSaveStatus === "saved" && "✓ Saved — the dashboard will now show who hasn't replied yet"}
+                        {guestListSaveStatus === "error" && "Couldn't save the list — check the slug is correct"}
+                      </p>
+                    )}
                   </div>
 
                   {/* Generated links */}

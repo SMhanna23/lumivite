@@ -60,6 +60,8 @@ function MemoriesGallery({ slug }) {
   )
 }
 
+const normalizeName = s => (s || "").trim().toLowerCase().replace(/\s+/g, " ")
+
 function eventChoiceLabel(choice, venues) {
   if (!choice || !venues?.length) return null
   if (choice === "both") return `${venues[0]?.label} & ${venues[1]?.label}`
@@ -127,10 +129,15 @@ export default function Dashboard() {
   const totalPersons = attending.reduce((sum, r) => sum + (r.persons || 1), 0)
   const responseRate = rsvps.length > 0 ? Math.round((attending.length / rsvps.length) * 100) : 0
 
+  const guestList = invitation.guestList || []
+  const respondedNames = new Set(rsvps.map(r => normalizeName(r.name)))
+  const pending = guestList.filter(g => !respondedNames.has(normalizeName(g.name)))
+  const hasGuestList = guestList.length > 0
+
   const weddingDate = invitation.date ? new Date(invitation.date) : null
   const daysLeft = weddingDate ? Math.ceil((weddingDate - new Date()) / (1000 * 60 * 60 * 24)) : null
 
-  const filteredRsvps = filter === "all" ? rsvps : filter === "attending" ? attending : declined
+  const filteredRsvps = filter === "all" ? rsvps : filter === "attending" ? attending : filter === "declined" ? declined : []
 
   return (
     <div className="min-h-screen bg-[#0a0806] text-white"
@@ -162,10 +169,11 @@ export default function Dashboard() {
       <div className="max-w-2xl mx-auto px-6 pb-20">
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className={`grid gap-4 mb-8 ${hasGuestList ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
           {[
             { label: "Attending", value: attending.length, icon: "✅", color: "#4ade80", sub: `${totalPersons} persons` },
             { label: "Declined", value: declined.length, icon: "❌", color: "#f87171", sub: "can't make it" },
+            ...(hasGuestList ? [{ label: "Pending", value: pending.length, icon: "⏳", color: "#facc15", sub: "haven't replied" }] : []),
             { label: "Response Rate", value: `${responseRate}%`, icon: "💌", color: "#c9a96e", sub: `${rsvps.length} total` },
           ].map((s, i) => (
             <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
@@ -197,11 +205,12 @@ export default function Dashboard() {
         )}
 
         {/* Filter Tabs */}
-        <div className="flex gap-2 mb-5">
+        <div className="flex gap-2 mb-5 flex-wrap">
           {[
             { id: "all", label: `All (${rsvps.length})` },
             { id: "attending", label: `✅ Attending (${attending.length})` },
             { id: "declined", label: `❌ Declined (${declined.length})` },
+            ...(hasGuestList ? [{ id: "pending", label: `⏳ Pending (${pending.length})` }] : []),
           ].map(f => (
             <button key={f.id} onClick={() => setFilter(f.id)}
               className="px-4 py-2 rounded-xl text-xs font-medium transition"
@@ -211,8 +220,32 @@ export default function Dashboard() {
           ))}
         </div>
 
+        {/* Pending List */}
+        {filter === "pending" && (
+          pending.length === 0 ? (
+            <div className="text-center py-16 text-white/20">Everyone on the list has replied 🎉</div>
+          ) : (
+            <div className="grid gap-3">
+              {pending.map((g, i) => (
+                <motion.div key={`${g.name}-${i}`} layout
+                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.04 }}
+                  className="bg-white/3 border border-white/8 rounded-xl p-4 flex items-center gap-4">
+                  <div className="w-2.5 h-2.5 rounded-full flex-shrink-0 bg-yellow-400/60" />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-white">{g.name}</p>
+                  </div>
+                  <span className="text-xs px-2.5 py-1 rounded-full font-medium flex-shrink-0 bg-yellow-400/15 text-yellow-400">
+                    Hasn't replied
+                  </span>
+                </motion.div>
+              ))}
+            </div>
+          )
+        )}
+
         {/* RSVP List */}
-        {filteredRsvps.length === 0 ? (
+        {filter !== "pending" && (filteredRsvps.length === 0 ? (
           <div className="text-center py-16 text-white/20">No responses yet</div>
         ) : (
           <div className="grid gap-3">
@@ -244,7 +277,7 @@ export default function Dashboard() {
               </motion.div>
             ))}
           </div>
-        )}
+        ))}
 
         {rsvps.length === 0 && (
           <div className="text-center py-20">
