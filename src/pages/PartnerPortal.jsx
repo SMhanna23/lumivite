@@ -72,6 +72,7 @@ const remainingBalance = (budget) => {
 export default function PartnerPortal() {
   const { user, venueId } = useAuthRole()
   const [venueName, setVenueName] = useState("")
+  const [accountState, setAccountState] = useState("checking") // checking | active | paused | deleted
   const [tab, setTab] = useState("dashboard") // dashboard | events | appointments
   const [events, setEvents] = useState([])
   const [appointments, setAppointments] = useState([])
@@ -97,12 +98,21 @@ export default function PartnerPortal() {
     setLoading(true)
     try {
       const headers = await authHeader()
-      const [profileRes, eventsRes, apptsRes] = await Promise.all([
-        fetch(`/api/venues?self=1&id=${venueId}`, { headers }),
+      const profileRes = await fetch(`/api/venues?self=1&id=${venueId}`, { headers })
+
+      if (profileRes.status === 404) { setAccountState("deleted"); setLoading(false); return }
+      if (!profileRes.ok) { setLoading(false); return }
+
+      const profile = await profileRes.json()
+      if (profile.status === "paused") { setAccountState("paused"); setLoading(false); return }
+
+      setAccountState("active")
+      setVenueName(profile.name || "")
+
+      const [eventsRes, apptsRes] = await Promise.all([
         fetch(`/api/venue-events?venueId=${venueId}&list=1`, { headers }),
         fetch(`/api/venue-appointments?venueId=${venueId}&list=1`, { headers }),
       ])
-      if (profileRes.ok) setVenueName((await profileRes.json()).name || "")
       if (eventsRes.ok) setEvents((await eventsRes.json()).events || [])
       if (apptsRes.ok) setAppointments((await apptsRes.json()).appointments || [])
     } catch (_) {}
@@ -223,6 +233,29 @@ export default function PartnerPortal() {
 
   const inputCls = "w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#c9a96e] transition"
   const labelCls = "block text-white/40 text-xs uppercase tracking-wider mb-1"
+
+  if (accountState === "paused" || accountState === "deleted") {
+    return (
+      <div className="min-h-screen bg-[#0a0806] text-white flex items-center justify-center px-6"
+        style={{ fontFamily: "'Jost', sans-serif", colorScheme: "dark" }}>
+        <div className="max-w-sm text-center">
+          <p className="text-4xl mb-4">{accountState === "deleted" ? "🗑️" : "⏸️"}</p>
+          <h1 className="font-serif text-2xl font-light mb-3">
+            {accountState === "deleted" ? "Account Deleted" : "Account Paused"}
+          </h1>
+          <p className="text-white/50 text-sm mb-8">
+            {accountState === "deleted"
+              ? "This partner account has been deleted by Lumivite. If you believe this is a mistake, please contact Lumivite support."
+              : "This account has been paused by Lumivite. Please contact Lumivite support to reactivate it."}
+          </p>
+          <button onClick={() => signOut(getAuth())}
+            className="text-sm px-5 py-2.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-[#0a0806] text-white" style={{ fontFamily: "'Jost', sans-serif", colorScheme: "dark" }}>
