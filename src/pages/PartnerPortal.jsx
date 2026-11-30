@@ -3,6 +3,8 @@ import { motion } from "framer-motion"
 import { getAuth, signOut } from "firebase/auth"
 import { useAuthRole } from "../hooks/useAuthRole"
 import DarkSelect from "../components/DarkSelect"
+import Reminders from "../components/Reminders"
+import { GainByEventChart, RevenueVsCostChart } from "../components/FinanceCharts"
 
 const EVENT_TYPES = ["wedding", "corporate", "other"]
 const STATUSES = ["inquiry", "tentative", "confirmed", "cancelled", "completed"]
@@ -203,6 +205,10 @@ export default function PartnerPortal() {
   const upcomingAppointmentsCount = appointments.filter(a => a.date >= todayStr && a.status === "scheduled").length
   const outstandingBalance = events.reduce((sum, e) => sum + Math.max(0, remainingBalance(e.budget)), 0)
   const eventsThisMonthCount = events.filter(e => (e.date || "").slice(0, 7) === thisMonthStr).length
+  const pricedEvents = events.filter(e => (e.budget?.clientCost || 0) > 0)
+  const totalRevenue = pricedEvents.reduce((sum, e) => sum + (Number(e.budget.clientCost) || 0), 0)
+  const totalCost = pricedEvents.reduce((sum, e) => sum + (Number(e.budget.realCost) || 0), 0)
+  const totalGain = totalRevenue - totalCost
 
   const agenda = [
     ...events.filter(e => e.date >= todayStr && e.status !== "cancelled").map(e => ({
@@ -234,6 +240,7 @@ export default function PartnerPortal() {
             { id: "dashboard", label: "Dashboard", icon: "📊" },
             { id: "events", label: `Events (${events.length})`, icon: "🎉" },
             { id: "appointments", label: `Appointments (${appointments.length})`, icon: "🗓️" },
+            { id: "finance", label: "Finance", icon: "💰" },
           ].map(t => (
             <button key={t.id} onClick={() => switchTab(t.id)}
               className="px-5 py-2.5 rounded-xl text-sm font-medium transition"
@@ -286,6 +293,10 @@ export default function PartnerPortal() {
                 ))}
               </div>
             )}
+
+            <div className="mt-8">
+              <Reminders user={user} venueId={venueId} />
+            </div>
           </motion.div>
         )}
 
@@ -666,6 +677,38 @@ export default function PartnerPortal() {
               </div>
             )}
           </>
+        )}
+
+        {/* ══════════════════ FINANCE TAB ══════════════════ */}
+        {!loading && tab === "finance" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+              {[
+                { label: "Total Revenue", value: `$${totalRevenue.toLocaleString()}`, icon: "💵", color: "#3987e5" },
+                { label: "Total Cost", value: `$${totalCost.toLocaleString()}`, icon: "📦", color: "#d95926" },
+                { label: "Total Gain", value: `${totalGain >= 0 ? "+" : "-"}$${Math.abs(totalGain).toLocaleString()}`, icon: totalGain >= 0 ? "📈" : "📉", color: totalGain >= 0 ? "#4ade80" : "#f87171" },
+                { label: "Outstanding Balance", value: `$${outstandingBalance.toLocaleString()}`, icon: "⏳", color: outstandingBalance > 0 ? "#facc15" : "#4ade80" },
+              ].map((s, i) => (
+                <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.08 }}
+                  className="bg-white/3 border border-white/8 rounded-2xl p-4 text-center">
+                  <div className="text-2xl mb-1">{s.icon}</div>
+                  <div className="text-xl font-light mb-0.5" style={{ color: s.color }}>{s.value}</div>
+                  <p className="text-white/50 text-xs font-medium">{s.label}</p>
+                </motion.div>
+              ))}
+            </div>
+
+            <div className="bg-white/3 border border-white/8 rounded-2xl p-5 mb-6">
+              <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-4">Gain by Wedding</p>
+              <GainByEventChart events={events} />
+            </div>
+
+            <div className="bg-white/3 border border-white/8 rounded-2xl p-5">
+              <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-4">Revenue vs Cost by Month</p>
+              <RevenueVsCostChart events={events} />
+            </div>
+          </motion.div>
         )}
       </div>
     </div>
