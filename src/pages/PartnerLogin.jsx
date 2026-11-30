@@ -2,7 +2,7 @@ import { useState } from "react"
 import { motion } from "framer-motion"
 import { getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth"
 
-export default function VenueLogin() {
+export default function PartnerLogin() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")

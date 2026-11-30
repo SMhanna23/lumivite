@@ -47,7 +47,7 @@ const remainingBalance = (budget) => {
   return (Number(budget?.clientCost) || 0) - paid
 }
 
-export default function VenuePortal() {
+export default function PartnerPortal() {
   const { user, venueId } = useAuthRole()
   const [venueName, setVenueName] = useState("")
   const [events, setEvents] = useState([])

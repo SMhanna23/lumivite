@@ -19,8 +19,8 @@ import Memories from "./pages/Memories"
 import SeatFinder from "./pages/SeatFinder"
 import SeatingLink from "./pages/SeatingLink"
 import MyOrder from "./pages/MyOrder"
-import VenueLogin from "./pages/VenueLogin"
-import VenuePortal from "./pages/VenuePortal"
+import PartnerLogin from "./pages/PartnerLogin"
+import PartnerPortal from "./pages/PartnerPortal"
 import VendorLink from "./pages/VendorLink"
 import NotFound from "./pages/NotFound"
 import PixelPageView from "./components/PixelPageView"
@@ -99,8 +99,8 @@ export default function App() {
         <Route path="/vendor/:venueId/:eventId" element={<VendorLink />} />
         <Route path="/admin/login" element={user && role !== "venue" ? <Navigate to="/admin" /> : <Login />} />
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
-        <Route path="/partner/login" element={user && role === "venue" ? <Navigate to="/partner" /> : <VenueLogin />} />
-        <Route path="/partner" element={<VenueRoute><VenuePortal /></VenueRoute>} />
+        <Route path="/partner/login" element={user && role === "venue" ? <Navigate to="/partner" /> : <PartnerLogin />} />
+        <Route path="/partner" element={<VenueRoute><PartnerPortal /></VenueRoute>} />
         {/* Old paths from before the Event Partner Portal rename — keep working for any link already sent out. */}
         <Route path="/venue/login" element={<Navigate to="/partner/login" />} />
         <Route path="/venue" element={<Navigate to="/partner" />} />
