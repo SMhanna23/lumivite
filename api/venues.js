@@ -124,7 +124,7 @@ export default async function handler(req, res) {
 
       const tempPassword = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2).toUpperCase() + "!1"
       const authUser = await auth.createUser({ email: cleanEmail, password: tempPassword })
-      await auth.setCustomUserClaims(authUser.uid, { role: "venue", venueId })
+      await auth.setCustomUserClaims(authUser.uid, { role: "venue", venueId, active: true })
 
       await venueRef.set({
         name: cleanName,
@@ -162,7 +162,16 @@ export default async function handler(req, res) {
     if (!["active", "paused"].includes(status)) return res.status(400).json({ error: "Invalid status" })
     try {
       const db = getFirestore()
-      await db.collection("venues").doc(id).update({ status })
+      const ref = db.collection("venues").doc(id)
+      await ref.update({ status })
+      // Keep the claim in sync so routing (useAuthRole/App.jsx) sees the
+      // change on the venue's NEXT sign-in immediately, not just the
+      // server-side Firestore check an already-issued token can't reflect
+      // until it refreshes.
+      const snap = await ref.get()
+      if (snap.exists && snap.data().authUid) {
+        await getAuth().setCustomUserClaims(snap.data().authUid, { role: "venue", venueId: id, active: status === "active" })
+      }
       return res.status(200).json({ success: true })
     } catch (e) {
       return res.status(500).json({ error: "Update failed" })
@@ -179,7 +188,12 @@ export default async function handler(req, res) {
       // actually keys off of, so a deleted venue is cleanly detected as
       // "doc not found" instead of Firebase's ambiguous sign-in error
       // (which can't reliably distinguish "deleted" from "wrong password").
-      await getFirestore().collection("venues").doc(id).delete()
+      const db = getFirestore()
+      const snap = await db.collection("venues").doc(id).get()
+      if (snap.exists && snap.data().authUid) {
+        await getAuth().setCustomUserClaims(snap.data().authUid, { role: "venue", venueId: id, active: false })
+      }
+      await db.collection("venues").doc(id).delete()
       return res.status(200).json({ success: true })
     } catch (e) {
       return res.status(500).json({ error: "Delete failed" })

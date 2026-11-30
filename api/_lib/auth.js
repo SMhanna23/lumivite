@@ -31,9 +31,11 @@ export async function requireVenue(req, venueId) {
     const decoded = await getAuth().verifyIdToken(token)
     if (decoded.role === "owner") return true
     if (decoded.role !== "venue" || decoded.venueId !== venueId) return false
-    // The claim alone doesn't reflect a later "Pause" from the owner's
-    // Partners tab (that only updates the Firestore doc) — check it here,
-    // the one place every venue-scoped endpoint already calls through.
+    if (decoded.active === false) return false
+    // api/venues.js keeps the `active` claim in sync on pause/activate/
+    // delete, but an ALREADY-ISSUED token won't reflect a change until it
+    // refreshes — this Firestore check is the authoritative one, checked
+    // here since every venue-scoped endpoint already calls through this.
     const snap = await getFirestore().collection("venues").doc(venueId).get()
     return snap.exists && snap.data().status !== "paused"
   } catch {

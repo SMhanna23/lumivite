@@ -63,17 +63,22 @@ function AdminRoute({ children }) {
   return <div className="min-h-screen bg-[#0a0806]" />
 }
 
-// UX-only guard for the venue partner portal.
+// UX-only guard for the venue partner portal. Checking `active` here too
+// (not just `role`) matters: without it, the moment sign-in succeeds this
+// redirects into the portal purely off the claim, racing ahead of
+// PartnerLogin's own paused/deleted check and signing them back out a beat
+// later with no error ever shown — a paused/deleted token now simply never
+// counts as "logged in" for routing purposes in the first place.
 function VenueRoute({ children }) {
-  const { user, role } = useAuthRole()
+  const { user, role, active } = useAuthRole()
   if (user === null) return <Navigate to="/partner/login" />
   if (user === undefined || role === null) return <div className="min-h-screen bg-[#0a0806]" />
-  if (role !== "venue") return <Navigate to="/partner/login" />
+  if (role !== "venue" || !active) return <Navigate to="/partner/login" />
   return children
 }
 
 export default function App() {
-  const { user, role } = useAuthRole()
+  const { user, role, active } = useAuthRole()
 
   return (
     <BrowserRouter>
@@ -99,7 +104,7 @@ export default function App() {
         <Route path="/vendor/:venueId/:eventId" element={<VendorLink />} />
         <Route path="/admin/login" element={user && role !== "venue" ? <Navigate to="/admin" /> : <Login />} />
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
-        <Route path="/partner/login" element={user && role === "venue" ? <Navigate to="/partner" /> : <PartnerLogin />} />
+        <Route path="/partner/login" element={user && role === "venue" && active ? <Navigate to="/partner" /> : <PartnerLogin />} />
         <Route path="/partner" element={<VenueRoute><PartnerPortal /></VenueRoute>} />
         {/* Old paths from before the Event Partner Portal rename — keep working for any link already sent out. */}
         <Route path="/venue/login" element={<Navigate to="/partner/login" />} />

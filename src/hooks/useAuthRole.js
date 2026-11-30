@@ -5,20 +5,25 @@ import { getAuth, onAuthStateChanged } from "firebase/auth"
 // server-side in each /api endpoint (api/_lib/auth.js), which reads the same
 // custom claim from the verified ID token.
 //
-// Returns { user, role, venueId } where:
+// Returns { user, role, venueId, active } where:
 //   user === undefined  -> still loading
 //   user === null       -> signed out
 //   role is "owner" | "venue" | null (null while loading or signed out)
+//   active is false only for a venue claim whose account has been paused or
+//   deleted (api/venues.js keeps this claim in sync on every status change
+//   and on delete) — checked here too, not just server-side, so routing
+//   never treats a paused/deleted login as valid and redirects into the
+//   portal before the slower paused/deleted check can catch up.
 export function useAuthRole() {
-  const [state, setState] = useState({ user: undefined, role: null, venueId: null })
+  const [state, setState] = useState({ user: undefined, role: null, venueId: null, active: true })
 
   const load = async (u) => {
-    if (!u) { setState({ user: null, role: null, venueId: null }); return }
+    if (!u) { setState({ user: null, role: null, venueId: null, active: true }); return }
     try {
       const result = await u.getIdTokenResult()
-      setState({ user: u, role: result.claims.role || null, venueId: result.claims.venueId || null })
+      setState({ user: u, role: result.claims.role || null, venueId: result.claims.venueId || null, active: result.claims.active !== false })
     } catch {
-      setState({ user: u, role: null, venueId: null })
+      setState({ user: u, role: null, venueId: null, active: true })
     }
   }
 
