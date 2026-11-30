@@ -94,7 +94,7 @@ export default function VenuePortal() {
   const labelCls = "block text-white/40 text-xs uppercase tracking-wider mb-1"
 
   return (
-    <div className="min-h-screen bg-[#0a0806] text-white" style={{ fontFamily: "'Jost', sans-serif" }}>
+    <div className="min-h-screen bg-[#0a0806] text-white" style={{ fontFamily: "'Jost', sans-serif", colorScheme: "dark" }}>
       <div className="border-b border-white/10 px-6 py-5 flex items-center justify-between">
         <div>
           <p className="text-[#c9a96e] tracking-[0.3em] text-xs uppercase">Lumivite Event Partner Portal</p>
@@ -179,7 +179,7 @@ export default function VenuePortal() {
               </div>
               <div>
                 <label className={labelCls}>Event Type</label>
-                <select className={inputCls} value={form.eventType} onChange={e => setForm(f => ({ ...f, eventType: e.target.value }))}>
+                <select className={inputCls} style={{ colorScheme: "dark" }} value={form.eventType} onChange={e => setForm(f => ({ ...f, eventType: e.target.value }))}>
                   {EVENT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
@@ -201,7 +201,7 @@ export default function VenuePortal() {
               </div>
               <div>
                 <label className={labelCls}>Status</label>
-                <select className={inputCls} value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))}>
+                <select className={inputCls} style={{ colorScheme: "dark" }} value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))}>
                   {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
@@ -220,7 +220,7 @@ export default function VenuePortal() {
             <div className="grid grid-cols-3 gap-4 mb-5">
               <div>
                 <label className={labelCls}>Status</label>
-                <select className={inputCls} value={form.deposit.status} onChange={e => setForm(f => ({ ...f, deposit: { ...f.deposit, status: e.target.value } }))}>
+                <select className={inputCls} style={{ colorScheme: "dark" }} value={form.deposit.status} onChange={e => setForm(f => ({ ...f, deposit: { ...f.deposit, status: e.target.value } }))}>
                   {DEPOSIT_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
@@ -245,7 +245,7 @@ export default function VenuePortal() {
             <div className="grid gap-2 mb-5">
               {form.vendors.map(v => (
                 <div key={v.id} className="grid grid-cols-12 gap-2 items-center">
-                  <select className={`${inputCls} col-span-2`} value={v.role} onChange={e => updateVendor(v.id, "role", e.target.value)}>
+                  <select className={`${inputCls} col-span-2`} style={{ colorScheme: "dark" }} value={v.role} onChange={e => updateVendor(v.id, "role", e.target.value)}>
                     {VENDOR_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
                   </select>
                   <input className={`${inputCls} col-span-3`} placeholder="Name" value={v.name} onChange={e => updateVendor(v.id, "name", e.target.value)} />

@@ -2877,7 +2877,7 @@ export default function Admin() {
   const guestLinks = parseGuestLines(guestLines, guestSlug)
 
   return (
-    <div className="min-h-screen bg-[#0a0806] text-white">
+    <div className="min-h-screen bg-[#0a0806] text-white" style={{ colorScheme: "dark" }}>
 
       {/* Header */}
       <div className="border-b border-white/5 px-6 py-4 flex items-center justify-between">
