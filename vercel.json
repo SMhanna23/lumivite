@@ -20,6 +20,18 @@
     },
     { "source": "/memories/:slug", "destination": "/api/preview?type=memories&slug=:slug" },
     {
+      "source": "/partner",
+      "has": [{ "type": "query", "key": "_app", "value": "1" }],
+      "destination": "/index.html"
+    },
+    { "source": "/partner", "destination": "/api/preview?type=partner" },
+    {
+      "source": "/partner/login",
+      "has": [{ "type": "query", "key": "_app", "value": "1" }],
+      "destination": "/index.html"
+    },
+    { "source": "/partner/login", "destination": "/api/preview?type=partner" },
+    {
       "source": "/demo",
       "has": [{ "type": "query", "key": "_app", "value": "1" }],
       "destination": "/index.html"

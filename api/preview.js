@@ -58,7 +58,45 @@ async function buildMemoriesPreview(slug) {
   return { title, description, image, pageUrl: `https://www.lumivite.net/memories/${slug}`, appUrl: `https://www.lumivite.net/memories/${slug}?_app=1` }
 }
 
+// Static, no slug/Firestore lookup — just a branded card for sharing the
+// Event Partner Portal link itself (e.g. to a venue or planner on WhatsApp).
+function partnerPreviewHtml() {
+  const t = "Lumivite — Event Partner Portal"
+  const d = "The all-in-one platform for venues, hotels &amp; wedding planners — bookings, appointments, finance, and seating in one place."
+  const img = "https://www.lumivite.net/og-partner.jpg"
+  const u = "https://www.lumivite.net/partner"
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${t}</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="${u}" />
+  <meta property="og:title" content="${t}" />
+  <meta property="og:description" content="${d}" />
+  <meta property="og:image" content="${img}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:site_name" content="Lumivite" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${t}" />
+  <meta name="twitter:description" content="${d}" />
+  <meta name="twitter:image" content="${img}" />
+</head>
+<body>
+  <script>window.location.replace("https://www.lumivite.net/partner?_app=1")</script>
+</body>
+</html>`
+}
+
 export default async function handler(req, res) {
+  if (req.query.type === "partner") {
+    res.setHeader("Content-Type", "text/html; charset=utf-8")
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120")
+    return res.status(200).send(partnerPreviewHtml())
+  }
+
   const slug = req.query.slug
   const guestName = typeof req.query.gn === "string" ? req.query.gn : ""
   const numPersons = typeof req.query.np === "string" ? req.query.np : ""
