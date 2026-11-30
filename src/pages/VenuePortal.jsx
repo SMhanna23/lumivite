@@ -97,7 +97,7 @@ export default function VenuePortal() {
     <div className="min-h-screen bg-[#0a0806] text-white" style={{ fontFamily: "'Jost', sans-serif" }}>
       <div className="border-b border-white/10 px-6 py-5 flex items-center justify-between">
         <div>
-          <p className="text-[#c9a96e] tracking-[0.3em] text-xs uppercase">Lumivite Venue Portal</p>
+          <p className="text-[#c9a96e] tracking-[0.3em] text-xs uppercase">Lumivite Event Partner Portal</p>
           <h1 className="font-serif text-2xl font-light">{venueName || "..."}</h1>
         </div>
         <button onClick={() => signOut(getAuth())} className="text-white/40 text-sm hover:text-white transition">Sign out</button>

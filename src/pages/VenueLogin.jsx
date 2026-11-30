@@ -17,7 +17,7 @@ export default function VenueLogin() {
       const result = await cred.user.getIdTokenResult()
       if (result.claims.role !== "venue") {
         await signOut(auth)
-        setError("This login is for venue partners only.")
+        setError("This login is for event partners only.")
         setLoading(false)
       }
     } catch (e) {
@@ -34,7 +34,7 @@ export default function VenueLogin() {
 
         <div className="text-center mb-10">
           <p className="text-[#c9a96e] tracking-[0.4em] text-xs uppercase mb-3">Lumivite</p>
-          <h1 className="font-serif text-4xl font-light text-white">Venue Partner Portal</h1>
+          <h1 className="font-serif text-4xl font-light text-white">Event Partner Portal</h1>
         </div>
 
         <div className="space-y-4">

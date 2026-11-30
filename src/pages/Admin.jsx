@@ -3496,7 +3496,7 @@ export default function Admin() {
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <div className="max-w-2xl">
                   <p className="text-white/40 text-sm mb-6">
-                    Create a login for a venue, hotel, or event planner partner. They get their own portal at lumivite.net/venue/login to manage their event calendar, deposits, and vendor coordination — separate from your admin dashboard.
+                    Create a login for a venue, hotel, or event planner. They get their own Event Partner Portal at lumivite.net/venue/login to manage their event calendar, deposits, and vendor coordination — separate from your admin dashboard.
                   </p>
 
                   <div className="grid grid-cols-2 gap-3 mb-4">
