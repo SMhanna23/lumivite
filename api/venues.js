@@ -14,9 +14,47 @@ if (!getApps().length) {
 const ID_RE = /^[a-zA-Z0-9_-]{1,64}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// Owner-only everywhere, except a venue may fetch its own basic profile
-// (?self=1&id=) to show its name in its own portal.
+// Owner-only everywhere, except: a venue may fetch its own basic profile
+// (?self=1&id=) to show its name in its own portal, and the one-time
+// owner-claim bootstrap below (folded in here rather than its own
+// serverless function, to stay under Vercel's Hobby-plan function cap).
 export default async function handler(req, res) {
+  // One-time, self-serve bootstrap: the FIRST Firebase Auth account ever to
+  // call this (while already logged into /admin) is marked role:"owner" via
+  // a custom claim. Every call after that is a no-op for that same account,
+  // and refused for any other account — so once claimed, nobody else can
+  // ever become owner through this. Deliberately checked before the
+  // requireOwner() gate below, since a brand-new token has no role yet.
+  if (req.method === "POST" && req.query?.action === "claim-owner") {
+    const header = req.headers.authorization || ""
+    const token = header.startsWith("Bearer ") ? header.slice(7) : null
+    if (!token) return res.status(401).json({ error: "Unauthorized" })
+
+    let decoded
+    try {
+      decoded = await getAuth().verifyIdToken(token)
+    } catch {
+      return res.status(401).json({ error: "Unauthorized" })
+    }
+
+    if (decoded.role === "owner") return res.status(200).json({ success: true, already: true })
+
+    try {
+      const db = getFirestore()
+      const flagRef = db.collection("system").doc("ownerBootstrap")
+      const flagSnap = await flagRef.get()
+      if (flagSnap.exists && flagSnap.data().ownerUid && flagSnap.data().ownerUid !== decoded.uid) {
+        return res.status(403).json({ error: "Owner account already claimed by a different account." })
+      }
+
+      await getAuth().setCustomUserClaims(decoded.uid, { role: "owner" })
+      await flagRef.set({ ownerUid: decoded.uid, claimedAt: new Date() })
+      return res.status(200).json({ success: true })
+    } catch (e) {
+      return res.status(500).json({ error: "Claim failed" })
+    }
+  }
+
   if (req.method === "GET" && req.query?.self === "1") {
     const { id } = req.query || {}
     if (!id || !ID_RE.test(id)) return res.status(400).json({ error: "Invalid id" })

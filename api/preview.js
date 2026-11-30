@@ -18,6 +18,46 @@ function escapeHtml(str) {
     .replace(/'/g, "&#x27;")
 }
 
+// Dashboard and Memories previews share this file with the invitation
+// preview below (?type=dashboard | ?type=memories, default = invitation)
+// rather than their own serverless functions, to stay under Vercel's
+// Hobby-plan function-per-deployment cap.
+async function buildDashboardPreview(slug) {
+  let title = "Wedding RSVP Dashboard \uD83D\uDC8D"
+  let description = "Track who's attending your wedding in real time. View all your RSVPs, guest count, and messages."
+  const image = "https://www.lumivite.net/WeddingGuestDashboard.jpeg"
+  try {
+    const snap = await getFirestore().collection("invitations").doc(slug).get()
+    if (snap.exists) {
+      const d = snap.data()
+      const groom = d.groom || d.groomAr || "", bride = d.bride || d.brideAr || ""
+      if (groom && bride) {
+        title = `${groom} & ${bride} \u2014 Wedding Dashboard \uD83D\uDC8D`
+        description = `Track who's attending ${groom} & ${bride}'s wedding. View all RSVPs, guest count, and messages in real time.`
+      }
+    }
+  } catch (_) {}
+  return { title, description, image, pageUrl: `https://www.lumivite.net/dashboard/${slug}`, appUrl: `https://www.lumivite.net/dashboard/${slug}?_app=1` }
+}
+
+async function buildMemoriesPreview(slug) {
+  let title = "Wedding Memory Wall \uD83D\uDCF8"
+  let description = "Share your photos from the celebration and relive the magic of the wedding day together."
+  const image = "https://www.lumivite.net/WeddingGuestMemories.jpeg"
+  try {
+    const snap = await getFirestore().collection("invitations").doc(slug).get()
+    if (snap.exists) {
+      const d = snap.data()
+      const groom = d.groom || d.groomAr || "", bride = d.bride || d.brideAr || ""
+      if (groom && bride) {
+        title = `${groom} & ${bride} \u2014 Memory Wall \uD83D\uDCF8`
+        description = `Share your photos from ${groom} & ${bride}'s wedding and relive every beautiful moment together.`
+      }
+    }
+  } catch (_) {}
+  return { title, description, image, pageUrl: `https://www.lumivite.net/memories/${slug}`, appUrl: `https://www.lumivite.net/memories/${slug}?_app=1` }
+}
+
 export default async function handler(req, res) {
   const slug = req.query.slug
   const guestName = typeof req.query.gn === "string" ? req.query.gn : ""
@@ -26,6 +66,37 @@ export default async function handler(req, res) {
 
   if (!slug || !/^[a-zA-Z0-9_-]{1,100}$/.test(slug)) {
     return res.redirect(302, "https://www.lumivite.net")
+  }
+
+  if (req.query.type === "dashboard" || req.query.type === "memories") {
+    const built = req.query.type === "dashboard" ? await buildDashboardPreview(slug) : await buildMemoriesPreview(slug)
+    const t = escapeHtml(built.title), d = escapeHtml(built.description), img = escapeHtml(built.image), u = escapeHtml(built.pageUrl)
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${t}</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="${u}" />
+  <meta property="og:title" content="${t}" />
+  <meta property="og:description" content="${d}" />
+  <meta property="og:image" content="${img}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:site_name" content="Lumivite" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${t}" />
+  <meta name="twitter:description" content="${d}" />
+  <meta name="twitter:image" content="${img}" />
+</head>
+<body>
+  <script>window.location.replace("${built.appUrl}")</script>
+</body>
+</html>`
+    res.setHeader("Content-Type", "text/html; charset=utf-8")
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120")
+    return res.status(200).send(html)
   }
 
   let title       = "You're Invited \uD83D\uDC8D"

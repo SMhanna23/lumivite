@@ -39,7 +39,7 @@ function AdminRoute({ children }) {
       ;(async () => {
         try {
           const token = await user.getIdToken()
-          const res = await fetch("/api/claim-owner", { method: "POST", headers: { Authorization: `Bearer ${token}` } })
+          const res = await fetch("/api/venues?action=claim-owner", { method: "POST", headers: { Authorization: `Bearer ${token}` } })
           if (res.ok) await refresh()
           else setBootstrapError(true)
         } catch {

@@ -12,13 +12,13 @@
       "has": [{ "type": "query", "key": "_app", "value": "1" }],
       "destination": "/index.html"
     },
-    { "source": "/dashboard/:slug", "destination": "/api/dashboard-preview?slug=:slug" },
+    { "source": "/dashboard/:slug", "destination": "/api/preview?type=dashboard&slug=:slug" },
     {
       "source": "/memories/:slug",
       "has": [{ "type": "query", "key": "_app", "value": "1" }],
       "destination": "/index.html"
     },
-    { "source": "/memories/:slug", "destination": "/api/memories-preview?slug=:slug" },
+    { "source": "/memories/:slug", "destination": "/api/preview?type=memories&slug=:slug" },
     {
       "source": "/demo",
       "has": [{ "type": "query", "key": "_app", "value": "1" }],
