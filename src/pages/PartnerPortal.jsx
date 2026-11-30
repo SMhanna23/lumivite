@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { motion } from "framer-motion"
 import { getAuth, signOut } from "firebase/auth"
 import { useAuthRole } from "../hooks/useAuthRole"
 import DarkSelect from "../components/DarkSelect"
@@ -32,6 +33,19 @@ const STATUS_COLOR = {
 
 const CEREMONY_SETTINGS = ["indoor", "outdoor"]
 
+const APPOINTMENT_TYPES = ["consultation", "venue_walkthrough", "vendor_meeting", "follow_up", "other"]
+const APPOINTMENT_TYPE_OPTIONS = [
+  { value: "consultation", label: "Consultation" },
+  { value: "venue_walkthrough", label: "Venue Walkthrough" },
+  { value: "vendor_meeting", label: "Vendor Meeting" },
+  { value: "follow_up", label: "Follow Up" },
+  { value: "other", label: "Other" },
+  { value: CUSTOM_ROLE, label: "✎ Type my own..." },
+]
+const APPOINTMENT_TYPE_LABEL = Object.fromEntries(APPOINTMENT_TYPE_OPTIONS.filter(o => o.value !== CUSTOM_ROLE).map(o => [o.value, o.label]))
+const APPOINTMENT_STATUSES = ["scheduled", "completed", "cancelled"]
+const APPOINTMENT_STATUS_COLOR = { scheduled: "#c9a96e", completed: "#4ade80", cancelled: "#f87171" }
+
 const emptyForm = () => ({
   eventName: "", eventType: "wedding", date: "", startTime: "", endTime: "", hallName: "",
   status: "inquiry", expectedGuestCount: "", linkedInvitationSlug: "",
@@ -42,6 +56,12 @@ const emptyForm = () => ({
   vendors: [], timeline: [],
 })
 
+const emptyAppointmentForm = () => ({
+  title: "", type: "consultation", date: "", startTime: "", endTime: "",
+  location: "", clientName: "", clientPhone: "", clientEmail: "",
+  linkedEventId: "", status: "scheduled", notes: "",
+})
+
 const remainingBalance = (budget) => {
   const paid = (budget?.payments || []).reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
   return (Number(budget?.clientCost) || 0) - paid
@@ -50,12 +70,20 @@ const remainingBalance = (budget) => {
 export default function PartnerPortal() {
   const { user, venueId } = useAuthRole()
   const [venueName, setVenueName] = useState("")
+  const [tab, setTab] = useState("dashboard") // dashboard | events | appointments
   const [events, setEvents] = useState([])
+  const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
+
   const [editingId, setEditingId] = useState(null) // "new" | eventId | null
   const [form, setForm] = useState(emptyForm())
   const [saving, setSaving] = useState(false)
   const [customRoleIds, setCustomRoleIds] = useState(new Set())
+
+  const [editingAppointmentId, setEditingAppointmentId] = useState(null)
+  const [appointmentForm, setAppointmentForm] = useState(emptyAppointmentForm())
+  const [savingAppointment, setSavingAppointment] = useState(false)
+  const [customApptType, setCustomApptType] = useState(false)
 
   const authHeader = async () => {
     const token = await user.getIdToken()
@@ -67,18 +95,23 @@ export default function PartnerPortal() {
     setLoading(true)
     try {
       const headers = await authHeader()
-      const [profileRes, eventsRes] = await Promise.all([
+      const [profileRes, eventsRes, apptsRes] = await Promise.all([
         fetch(`/api/venues?self=1&id=${venueId}`, { headers }),
         fetch(`/api/venue-events?venueId=${venueId}&list=1`, { headers }),
+        fetch(`/api/venue-appointments?venueId=${venueId}&list=1`, { headers }),
       ])
       if (profileRes.ok) setVenueName((await profileRes.json()).name || "")
       if (eventsRes.ok) setEvents((await eventsRes.json()).events || [])
+      if (apptsRes.ok) setAppointments((await apptsRes.json()).appointments || [])
     } catch (_) {}
     setLoading(false)
   }
 
   useEffect(() => { loadAll() }, [user, venueId])
 
+  const switchTab = (id) => { setTab(id); setEditingId(null); setEditingAppointmentId(null) }
+
+  // ── Events ──────────────────────────────────────────────────────────────
   const startNew = () => { setForm(emptyForm()); setEditingId("new") }
   const startEdit = (ev) => {
     setForm({
@@ -130,6 +163,58 @@ export default function PartnerPortal() {
   const updateTimelineItem = (id, field, value) => setForm(f => ({ ...f, timeline: f.timeline.map(t => t.id === id ? { ...t, [field]: value } : t) }))
   const removeTimelineItem = (id) => setForm(f => ({ ...f, timeline: f.timeline.filter(t => t.id !== id) }))
 
+  // ── Appointments ────────────────────────────────────────────────────────
+  const startNewAppointment = () => { setAppointmentForm(emptyAppointmentForm()); setCustomApptType(false); setEditingAppointmentId("new") }
+  const startEditAppointment = (ap) => {
+    setAppointmentForm({
+      title: ap.title || "", type: ap.type || "consultation",
+      date: ap.date || "", startTime: ap.startTime || "", endTime: ap.endTime || "",
+      location: ap.location || "", clientName: ap.clientName || "", clientPhone: ap.clientPhone || "",
+      clientEmail: ap.clientEmail || "", linkedEventId: ap.linkedEventId || "",
+      status: ap.status || "scheduled", notes: ap.notes || "",
+    })
+    setCustomApptType(!!(ap.type && !APPOINTMENT_TYPES.includes(ap.type)))
+    setEditingAppointmentId(ap.id)
+  }
+
+  const saveAppointment = async () => {
+    setSavingAppointment(true)
+    try {
+      const headers = { ...(await authHeader()), "Content-Type": "application/json" }
+      const body = { ...appointmentForm, appointmentId: editingAppointmentId === "new" ? undefined : editingAppointmentId }
+      const res = await fetch(`/api/venue-appointments?venueId=${venueId}`, { method: "PUT", headers, body: JSON.stringify(body) })
+      if (res.ok) { setEditingAppointmentId(null); loadAll() }
+    } catch (_) {}
+    setSavingAppointment(false)
+  }
+
+  const removeAppointment = async (appointmentId) => {
+    try {
+      const headers = await authHeader()
+      await fetch(`/api/venue-appointments?venueId=${venueId}&appointmentId=${appointmentId}`, { method: "DELETE", headers })
+      loadAll()
+    } catch (_) {}
+  }
+
+  // ── Dashboard derivations ───────────────────────────────────────────────
+  const todayStr = new Date().toISOString().slice(0, 10)
+  const thisMonthStr = todayStr.slice(0, 7)
+  const upcomingEventsCount = events.filter(e => e.date >= todayStr && e.status !== "cancelled").length
+  const upcomingAppointmentsCount = appointments.filter(a => a.date >= todayStr && a.status === "scheduled").length
+  const outstandingBalance = events.reduce((sum, e) => sum + Math.max(0, remainingBalance(e.budget)), 0)
+  const eventsThisMonthCount = events.filter(e => (e.date || "").slice(0, 7) === thisMonthStr).length
+
+  const agenda = [
+    ...events.filter(e => e.date >= todayStr && e.status !== "cancelled").map(e => ({
+      kind: "event", id: e.id, date: e.date, time: e.startTime || "", label: e.eventName,
+      sub: e.hallName, status: e.status, color: STATUS_COLOR[e.status] || "#8a8a8a",
+    })),
+    ...appointments.filter(a => a.date >= todayStr && a.status === "scheduled").map(a => ({
+      kind: "appointment", id: a.id, date: a.date, time: a.startTime || "", label: a.title,
+      sub: a.location, status: a.status, color: APPOINTMENT_STATUS_COLOR[a.status] || "#8a8a8a",
+    })),
+  ].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 10)
+
   const inputCls = "w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#c9a96e] transition"
   const labelCls = "block text-white/40 text-xs uppercase tracking-wider mb-1"
 
@@ -144,239 +229,443 @@ export default function PartnerPortal() {
       </div>
 
       <div className="max-w-5xl mx-auto px-6 py-8">
-        {!editingId && (
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg text-white/70">Your Events</h2>
-            <button onClick={startNew}
-              className="text-sm px-4 py-2 rounded-lg bg-[#c9a96e] text-black font-medium hover:bg-[#b8965d] transition">
-              + New Event
+        <div className="flex gap-2 mb-6 flex-wrap">
+          {[
+            { id: "dashboard", label: "Dashboard", icon: "📊" },
+            { id: "events", label: `Events (${events.length})`, icon: "🎉" },
+            { id: "appointments", label: `Appointments (${appointments.length})`, icon: "🗓️" },
+          ].map(t => (
+            <button key={t.id} onClick={() => switchTab(t.id)}
+              className="px-5 py-2.5 rounded-xl text-sm font-medium transition"
+              style={{ background: tab === t.id ? "#c9a96e" : "rgba(255,255,255,0.05)", color: tab === t.id ? "black" : "rgba(255,255,255,0.5)" }}>
+              {t.icon} {t.label}
             </button>
-          </div>
-        )}
+          ))}
+        </div>
 
         {loading && <p className="text-white/30 text-sm">Loading...</p>}
 
-        {!loading && !editingId && events.length === 0 && (
-          <p className="text-white/30 text-sm">No events yet. Click "+ New Event" to add your first booking.</p>
-        )}
-
-        {!editingId && (
-          <div className="grid gap-3">
-            {events.map(ev => (
-              <div key={ev.id} className="rounded-xl p-4 flex items-center gap-4"
-                style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-white font-medium">{ev.eventName}</p>
-                    <span className="text-xs px-2 py-0.5 rounded-full capitalize" style={{ background: `${STATUS_COLOR[ev.status]}22`, color: STATUS_COLOR[ev.status] }}>
-                      {ev.status}
-                    </span>
-                    {ev.linkedInvitationSlug && (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/50">🔗 Lumivite invitation</span>
-                    )}
-                  </div>
-                  <p className="text-white/40 text-sm mt-1">
-                    {ev.date || "No date"} {ev.hallName ? `· ${ev.hallName}` : ""} {ev.expectedGuestCount ? `· ${ev.expectedGuestCount} guests` : ""}
-                  </p>
-                  {ev.budget?.clientCost > 0 && (
-                    <p className="text-white/30 text-xs mt-1">
-                      Client Cost: ${ev.budget.clientCost} · {ev.budget.payments?.length || 0} payment{(ev.budget.payments?.length || 0) !== 1 ? "s" : ""} ·{" "}
-                      <span style={{ color: remainingBalance(ev.budget) <= 0 ? "#4ade80" : "#facc15" }}>
-                        {remainingBalance(ev.budget) <= 0 ? "Paid in full" : `$${remainingBalance(ev.budget)} remaining`}
-                      </span>
-                    </p>
-                  )}
-                </div>
-                {ev.linkedInvitationSlug && (
-                  <a href={`/seating/${ev.linkedInvitationSlug}`} target="_blank" rel="noreferrer"
-                    className="text-xs px-3 py-1.5 rounded-lg border border-[#c9a96e]/30 text-[#c9a96e] hover:bg-[#c9a96e]/10 transition whitespace-nowrap">
-                    🪑 Seating
-                  </a>
-                )}
-                <a href={`/vendor/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
-                  className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition whitespace-nowrap">
-                  📋 Vendor Link
-                </a>
-                <button onClick={() => startEdit(ev)}
-                  className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition">
-                  Edit
-                </button>
-                <button onClick={() => remove(ev.id)}
-                  className="text-xs px-2 py-1.5 rounded-lg text-white/30 hover:text-red-400 transition">
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {editingId && (
-          <div className="rounded-xl p-4 sm:p-6" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg text-white/80">{editingId === "new" ? "New Event" : "Edit Event"}</h2>
-              <button onClick={() => setEditingId(null)} className="text-white/40 text-sm hover:text-white transition">Cancel</button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-              <div>
-                <label className={labelCls}>Event Name</label>
-                <input className={inputCls} value={form.eventName} onChange={e => setForm(f => ({ ...f, eventName: e.target.value }))} placeholder="e.g. Khoury & Haddad Wedding" />
-              </div>
-              <div>
-                <label className={labelCls}>Event Type</label>
-                <DarkSelect capitalizeOptions className={inputCls} value={form.eventType} onChange={v => setForm(f => ({ ...f, eventType: v }))} options={EVENT_TYPES} />
-              </div>
-              <div>
-                <label className={labelCls}>Date</label>
-                <input type="date" className={inputCls} value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
-              </div>
-              <div>
-                <label className={labelCls}>Hall</label>
-                <input className={inputCls} value={form.hallName} onChange={e => setForm(f => ({ ...f, hallName: e.target.value }))} placeholder="e.g. Grand Ballroom" />
-              </div>
-              <div>
-                <label className={labelCls}>Start Time</label>
-                <input type="time" className={inputCls} value={form.startTime} onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))} />
-              </div>
-              <div>
-                <label className={labelCls}>End Time</label>
-                <input type="time" className={inputCls} value={form.endTime} onChange={e => setForm(f => ({ ...f, endTime: e.target.value }))} />
-              </div>
-              <div>
-                <label className={labelCls}>Status</label>
-                <DarkSelect capitalizeOptions className={inputCls} value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={STATUSES} />
-              </div>
-              <div>
-                <label className={labelCls}>Expected Guest Count</label>
-                <input type="number" className={inputCls} value={form.expectedGuestCount} onChange={e => setForm(f => ({ ...f, expectedGuestCount: e.target.value }))} />
-              </div>
-              <div>
-                <label className={labelCls}>Ceremony Setting</label>
-                <DarkSelect capitalizeOptions className={inputCls} value={form.ceremonySetting} onChange={v => setForm(f => ({ ...f, ceremonySetting: v }))} options={CEREMONY_SETTINGS} />
-              </div>
-              <div>
-                <label className={labelCls}>{form.ceremonySetting === "outdoor" ? "Number of Chairs" : "Number of Pews (Church)"}</label>
-                <input type="number" className={inputCls} value={form.seatingCount} onChange={e => setForm(f => ({ ...f, seatingCount: e.target.value }))} />
-              </div>
-              <div>
-                <label className={labelCls}>Measurements of Venue</label>
-                <input className={inputCls} value={form.venueMeasurements} onChange={e => setForm(f => ({ ...f, venueMeasurements: e.target.value }))} placeholder="e.g. 40ft x 60ft" />
-              </div>
-              <div>
-                <label className={labelCls}>Measurements of Church</label>
-                <input className={inputCls} value={form.churchMeasurements} onChange={e => setForm(f => ({ ...f, churchMeasurements: e.target.value }))} placeholder="e.g. 30ft x 80ft" />
-              </div>
-              <div>
-                <label className={labelCls}>Bride's House Location</label>
-                <input className={inputCls} value={form.brideHouseLocation} onChange={e => setForm(f => ({ ...f, brideHouseLocation: e.target.value }))} placeholder="e.g. Achrafieh, Beirut" />
-              </div>
-              <div>
-                <label className={labelCls}>Groom's House Location</label>
-                <input className={inputCls} value={form.groomHouseLocation} onChange={e => setForm(f => ({ ...f, groomHouseLocation: e.target.value }))} placeholder="e.g. Jounieh" />
-              </div>
-              <div className="sm:col-span-2">
-                <label className={labelCls}>Linked Lumivite Invitation Slug (optional)</label>
-                <input className={inputCls} value={form.linkedInvitationSlug} onChange={e => setForm(f => ({ ...f, linkedInvitationSlug: e.target.value }))} placeholder="e.g. khoury-haddad-2026" />
-                <p className="text-white/25 text-xs mt-1">If the couple bought a Lumivite invitation, enter its link slug here to unlock the seating plan tool for this event.</p>
-              </div>
-            </div>
-
-            <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">Budget & Payments (tracked manually — no online payment)</p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-3">
-              <div>
-                <label className={labelCls}>Real Cost ($) <span className="text-white/20 normal-case font-normal">(your actual cost)</span></label>
-                <input type="number" className={inputCls} value={form.budget.realCost} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, realCost: e.target.value } }))} />
-              </div>
-              <div>
-                <label className={labelCls}>Cost Provided to Client ($)</label>
-                <input type="number" className={inputCls} value={form.budget.clientCost} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, clientCost: e.target.value } }))} />
-              </div>
-              <div>
-                <label className={labelCls}>Payment Scheduled</label>
-                <input type="date" className={inputCls} value={form.budget.scheduledDate} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, scheduledDate: e.target.value } }))} />
-              </div>
-            </div>
-
-            <div className="grid gap-2 mb-3">
-              {form.budget.payments.map((p, i) => (
-                <div key={p.id} className="rounded-lg p-2 grid grid-cols-2 sm:grid-cols-12 gap-2 items-center"
-                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
-                  <p className="text-white/40 text-xs sm:col-span-2">Payment {i + 1}</p>
-                  <input type="number" className={`${inputCls} sm:col-span-3`} placeholder="Amount ($)" value={p.amount} onChange={e => updatePayment(p.id, "amount", e.target.value)} />
-                  <input type="date" className={`${inputCls} sm:col-span-3`} value={p.date} onChange={e => updatePayment(p.id, "date", e.target.value)} />
-                  <input className={`${inputCls} sm:col-span-3`} placeholder="Note" value={p.note} onChange={e => updatePayment(p.id, "note", e.target.value)} />
-                  <button onClick={() => removePayment(p.id)} className="sm:col-span-1 text-white/30 hover:text-red-400 transition text-sm justify-self-end">✕</button>
-                </div>
+        {/* ══════════════════ DASHBOARD TAB ══════════════════ */}
+        {!loading && tab === "dashboard" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+              {[
+                { label: "Upcoming Events", value: upcomingEventsCount, icon: "🎉", color: "#4ade80" },
+                { label: "Upcoming Appointments", value: upcomingAppointmentsCount, icon: "🗓️", color: "#c9a96e" },
+                { label: "Outstanding Balance", value: `$${outstandingBalance}`, icon: "💰", color: outstandingBalance > 0 ? "#facc15" : "#4ade80" },
+                { label: "Events This Month", value: eventsThisMonthCount, icon: "📅", color: "#60a5fa" },
+              ].map((s, i) => (
+                <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.08 }}
+                  className="bg-white/3 border border-white/8 rounded-2xl p-4 text-center">
+                  <div className="text-2xl mb-1">{s.icon}</div>
+                  <div className="text-2xl font-light mb-0.5" style={{ color: s.color }}>{s.value}</div>
+                  <p className="text-white/50 text-xs font-medium">{s.label}</p>
+                </motion.div>
               ))}
             </div>
-            <button onClick={addPayment} className="text-xs text-[#c9a96e] hover:underline mb-3">+ Add Payment</button>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-              <div>
-                <label className={labelCls}>Note</label>
-                <input className={inputCls} value={form.budget.note} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, note: e.target.value } }))} placeholder="e.g. Paid via bank transfer" />
+            <h2 className="text-lg text-white/70 mb-4">What's Coming Up</h2>
+            {agenda.length === 0 ? (
+              <p className="text-white/30 text-sm">Nothing scheduled yet. Add an event or appointment to see it here.</p>
+            ) : (
+              <div className="grid gap-2">
+                {agenda.map(item => (
+                  <button key={`${item.kind}-${item.id}`} onClick={() => switchTab(item.kind === "event" ? "events" : "appointments")}
+                    className="w-full text-left rounded-xl p-4 flex items-center gap-4 transition hover:border-[#c9a96e]/30"
+                    style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                    <span className="text-xl flex-shrink-0">{item.kind === "event" ? "🎉" : "🗓️"}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white text-sm font-medium truncate">{item.label}</p>
+                      <p className="text-white/40 text-xs mt-0.5">{item.date}{item.time ? ` · ${item.time}` : ""}{item.sub ? ` · ${item.sub}` : ""}</p>
+                    </div>
+                    <span className="text-xs px-2 py-0.5 rounded-full capitalize flex-shrink-0" style={{ background: `${item.color}22`, color: item.color }}>
+                      {item.status}
+                    </span>
+                  </button>
+                ))}
               </div>
-              <div className="flex items-end">
-                <p className="text-sm font-medium" style={{ color: remainingBalance(form.budget) <= 0 ? "#4ade80" : "#facc15" }}>
-                  Remaining Balance: ${remainingBalance(form.budget)}
-                </p>
-              </div>
-            </div>
+            )}
+          </motion.div>
+        )}
 
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-[#c9a96e] text-xs uppercase tracking-widest">Vendors</p>
-              <button onClick={addVendor} className="text-xs text-[#c9a96e] hover:underline">+ Add Vendor</button>
-            </div>
-            <div className="grid gap-3 mb-5">
-              {form.vendors.map(v => (
-                <div key={v.id} className="rounded-lg p-3 relative"
-                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
-                  <button onClick={() => removeVendor(v.id)}
-                    className="absolute top-2 right-2 text-white/30 hover:text-red-400 transition text-sm z-10">✕</button>
-                  <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 pr-6">
-                    {customRoleIds.has(v.id) || (v.role && !VENDOR_ROLES.includes(v.role)) ? (
-                      <div className="col-span-2 sm:col-span-2 flex items-center gap-1">
-                        <input className={inputCls} placeholder="e.g. Wedding Car Rental" value={v.role} onChange={e => updateVendor(v.id, "role", e.target.value)} />
+        {/* ══════════════════ EVENTS TAB ══════════════════ */}
+        {!loading && tab === "events" && (
+          <>
+            {!editingId && (
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg text-white/70">Your Events</h2>
+                <button onClick={startNew}
+                  className="text-sm px-4 py-2 rounded-lg bg-[#c9a96e] text-black font-medium hover:bg-[#b8965d] transition">
+                  + New Event
+                </button>
+              </div>
+            )}
+
+            {!editingId && events.length === 0 && (
+              <p className="text-white/30 text-sm">No events yet. Click "+ New Event" to add your first booking.</p>
+            )}
+
+            {!editingId && (
+              <div className="grid gap-3">
+                {events.map(ev => (
+                  <div key={ev.id} className="rounded-xl p-4 flex items-center gap-4"
+                    style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-white font-medium">{ev.eventName}</p>
+                        <span className="text-xs px-2 py-0.5 rounded-full capitalize" style={{ background: `${STATUS_COLOR[ev.status]}22`, color: STATUS_COLOR[ev.status] }}>
+                          {ev.status}
+                        </span>
+                        {ev.linkedInvitationSlug && (
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/50">🔗 Lumivite invitation</span>
+                        )}
+                      </div>
+                      <p className="text-white/40 text-sm mt-1">
+                        {ev.date || "No date"} {ev.hallName ? `· ${ev.hallName}` : ""} {ev.expectedGuestCount ? `· ${ev.expectedGuestCount} guests` : ""}
+                      </p>
+                      {ev.budget?.clientCost > 0 && (
+                        <p className="text-white/30 text-xs mt-1">
+                          Client Cost: ${ev.budget.clientCost} · {ev.budget.payments?.length || 0} payment{(ev.budget.payments?.length || 0) !== 1 ? "s" : ""} ·{" "}
+                          <span style={{ color: remainingBalance(ev.budget) <= 0 ? "#4ade80" : "#facc15" }}>
+                            {remainingBalance(ev.budget) <= 0 ? "Paid in full" : `$${remainingBalance(ev.budget)} remaining`}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                    {ev.linkedInvitationSlug && (
+                      <a href={`/seating/${ev.linkedInvitationSlug}`} target="_blank" rel="noreferrer"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-[#c9a96e]/30 text-[#c9a96e] hover:bg-[#c9a96e]/10 transition whitespace-nowrap">
+                        🪑 Seating
+                      </a>
+                    )}
+                    <a href={`/vendor/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
+                      className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition whitespace-nowrap">
+                      📋 Vendor Link
+                    </a>
+                    <button onClick={() => startEdit(ev)}
+                      className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition">
+                      Edit
+                    </button>
+                    <button onClick={() => remove(ev.id)}
+                      className="text-xs px-2 py-1.5 rounded-lg text-white/30 hover:text-red-400 transition">
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {editingId && (
+              <div className="rounded-xl p-4 sm:p-6" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                <div className="flex items-center justify-between mb-5">
+                  <h2 className="text-lg text-white/80">{editingId === "new" ? "New Event" : "Edit Event"}</h2>
+                  <button onClick={() => setEditingId(null)} className="text-white/40 text-sm hover:text-white transition">Cancel</button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                  <div>
+                    <label className={labelCls}>Event Name</label>
+                    <input className={inputCls} value={form.eventName} onChange={e => setForm(f => ({ ...f, eventName: e.target.value }))} placeholder="e.g. Khoury & Haddad Wedding" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Event Type</label>
+                    <DarkSelect capitalizeOptions className={inputCls} value={form.eventType} onChange={v => setForm(f => ({ ...f, eventType: v }))} options={EVENT_TYPES} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Date</label>
+                    <input type="date" className={inputCls} value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Hall</label>
+                    <input className={inputCls} value={form.hallName} onChange={e => setForm(f => ({ ...f, hallName: e.target.value }))} placeholder="e.g. Grand Ballroom" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Start Time</label>
+                    <input type="time" className={inputCls} value={form.startTime} onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>End Time</label>
+                    <input type="time" className={inputCls} value={form.endTime} onChange={e => setForm(f => ({ ...f, endTime: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Status</label>
+                    <DarkSelect capitalizeOptions className={inputCls} value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={STATUSES} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Expected Guest Count</label>
+                    <input type="number" className={inputCls} value={form.expectedGuestCount} onChange={e => setForm(f => ({ ...f, expectedGuestCount: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Ceremony Setting</label>
+                    <DarkSelect capitalizeOptions className={inputCls} value={form.ceremonySetting} onChange={v => setForm(f => ({ ...f, ceremonySetting: v }))} options={CEREMONY_SETTINGS} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>{form.ceremonySetting === "outdoor" ? "Number of Chairs" : "Number of Pews (Church)"}</label>
+                    <input type="number" className={inputCls} value={form.seatingCount} onChange={e => setForm(f => ({ ...f, seatingCount: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Measurements of Venue</label>
+                    <input className={inputCls} value={form.venueMeasurements} onChange={e => setForm(f => ({ ...f, venueMeasurements: e.target.value }))} placeholder="e.g. 40ft x 60ft" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Measurements of Church</label>
+                    <input className={inputCls} value={form.churchMeasurements} onChange={e => setForm(f => ({ ...f, churchMeasurements: e.target.value }))} placeholder="e.g. 30ft x 80ft" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Bride's House Location</label>
+                    <input className={inputCls} value={form.brideHouseLocation} onChange={e => setForm(f => ({ ...f, brideHouseLocation: e.target.value }))} placeholder="e.g. Achrafieh, Beirut" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Groom's House Location</label>
+                    <input className={inputCls} value={form.groomHouseLocation} onChange={e => setForm(f => ({ ...f, groomHouseLocation: e.target.value }))} placeholder="e.g. Jounieh" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className={labelCls}>Linked Lumivite Invitation Slug (optional)</label>
+                    <input className={inputCls} value={form.linkedInvitationSlug} onChange={e => setForm(f => ({ ...f, linkedInvitationSlug: e.target.value }))} placeholder="e.g. khoury-haddad-2026" />
+                    <p className="text-white/25 text-xs mt-1">If the couple bought a Lumivite invitation, enter its link slug here to unlock the seating plan tool for this event.</p>
+                  </div>
+                </div>
+
+                <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">Budget & Payments (tracked manually — no online payment)</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-3">
+                  <div>
+                    <label className={labelCls}>Real Cost ($) <span className="text-white/20 normal-case font-normal">(your actual cost)</span></label>
+                    <input type="number" className={inputCls} value={form.budget.realCost} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, realCost: e.target.value } }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Cost Provided to Client ($)</label>
+                    <input type="number" className={inputCls} value={form.budget.clientCost} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, clientCost: e.target.value } }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Payment Scheduled</label>
+                    <input type="date" className={inputCls} value={form.budget.scheduledDate} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, scheduledDate: e.target.value } }))} />
+                  </div>
+                </div>
+
+                <div className="grid gap-2 mb-3">
+                  {form.budget.payments.map((p, i) => (
+                    <div key={p.id} className="rounded-lg p-2 grid grid-cols-2 sm:grid-cols-12 gap-2 items-center"
+                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      <p className="text-white/40 text-xs sm:col-span-2">Payment {i + 1}</p>
+                      <input type="number" className={`${inputCls} sm:col-span-3`} placeholder="Amount ($)" value={p.amount} onChange={e => updatePayment(p.id, "amount", e.target.value)} />
+                      <input type="date" className={`${inputCls} sm:col-span-3`} value={p.date} onChange={e => updatePayment(p.id, "date", e.target.value)} />
+                      <input className={`${inputCls} sm:col-span-3`} placeholder="Note" value={p.note} onChange={e => updatePayment(p.id, "note", e.target.value)} />
+                      <button onClick={() => removePayment(p.id)} className="sm:col-span-1 text-white/30 hover:text-red-400 transition text-sm justify-self-end">✕</button>
+                    </div>
+                  ))}
+                </div>
+                <button onClick={addPayment} className="text-xs text-[#c9a96e] hover:underline mb-3">+ Add Payment</button>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                  <div>
+                    <label className={labelCls}>Note</label>
+                    <input className={inputCls} value={form.budget.note} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, note: e.target.value } }))} placeholder="e.g. Paid via bank transfer" />
+                  </div>
+                  <div className="flex items-end">
+                    <p className="text-sm font-medium" style={{ color: remainingBalance(form.budget) <= 0 ? "#4ade80" : "#facc15" }}>
+                      Remaining Balance: ${remainingBalance(form.budget)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-[#c9a96e] text-xs uppercase tracking-widest">Vendors</p>
+                  <button onClick={addVendor} className="text-xs text-[#c9a96e] hover:underline">+ Add Vendor</button>
+                </div>
+                <div className="grid gap-3 mb-5">
+                  {form.vendors.map(v => (
+                    <div key={v.id} className="rounded-lg p-3 relative"
+                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      <button onClick={() => removeVendor(v.id)}
+                        className="absolute top-2 right-2 text-white/30 hover:text-red-400 transition text-sm z-10">✕</button>
+                      <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 pr-6">
+                        {customRoleIds.has(v.id) || (v.role && !VENDOR_ROLES.includes(v.role)) ? (
+                          <div className="col-span-2 sm:col-span-2 flex items-center gap-1">
+                            <input className={inputCls} placeholder="e.g. Wedding Car Rental" value={v.role} onChange={e => updateVendor(v.id, "role", e.target.value)} />
+                            <button type="button" title="Choose from list instead"
+                              onClick={() => { setCustomRoleIds(ids => { const n = new Set(ids); n.delete(v.id); return n }); updateVendor(v.id, "role", "other") }}
+                              className="flex-shrink-0 text-white/30 hover:text-white transition text-xs px-1">☰</button>
+                          </div>
+                        ) : (
+                          <DarkSelect capitalizeOptions wrapperClassName="col-span-2 sm:col-span-2" className={inputCls} value={v.role}
+                            onChange={val => {
+                              if (val === CUSTOM_ROLE) { setCustomRoleIds(ids => new Set(ids).add(v.id)); updateVendor(v.id, "role", "") }
+                              else updateVendor(v.id, "role", val)
+                            }} options={VENDOR_ROLE_OPTIONS} />
+                        )}
+                        <input className={`${inputCls} col-span-2 sm:col-span-3`} placeholder="Name" value={v.name} onChange={e => updateVendor(v.id, "name", e.target.value)} />
+                        <input className={`${inputCls} sm:col-span-2`} placeholder="Phone" value={v.phone} onChange={e => updateVendor(v.id, "phone", e.target.value)} />
+                        <input className={`${inputCls} sm:col-span-3`} placeholder="Email" value={v.email} onChange={e => updateVendor(v.id, "email", e.target.value)} />
+                        <input className={`${inputCls} col-span-2 sm:col-span-2`} placeholder="Notes" value={v.notes} onChange={e => updateVendor(v.id, "notes", e.target.value)} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-[#c9a96e] text-xs uppercase tracking-widest">Timeline</p>
+                  <button onClick={addTimelineItem} className="text-xs text-[#c9a96e] hover:underline">+ Add Item</button>
+                </div>
+                <div className="grid gap-2 mb-6">
+                  {form.timeline.map(t => (
+                    <div key={t.id} className="rounded-lg p-2 grid gap-2 items-center"
+                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", gridTemplateColumns: "minmax(90px, auto) 1fr 24px" }}>
+                      <input type="time" className={inputCls} value={t.time} onChange={e => updateTimelineItem(t.id, "time", e.target.value)} />
+                      <input className={inputCls} placeholder="e.g. Bride & groom entrance" value={t.label} onChange={e => updateTimelineItem(t.id, "label", e.target.value)} />
+                      <button onClick={() => removeTimelineItem(t.id)} className="text-white/30 hover:text-red-400 transition text-sm">✕</button>
+                    </div>
+                  ))}
+                </div>
+
+                <button onClick={save} disabled={saving || !form.eventName}
+                  className="w-full py-3 bg-[#c9a96e] text-black font-semibold rounded-lg hover:bg-[#b8965d] transition disabled:opacity-50">
+                  {saving ? "Saving..." : "Save Event"}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* ══════════════════ APPOINTMENTS TAB ══════════════════ */}
+        {!loading && tab === "appointments" && (
+          <>
+            {!editingAppointmentId && (
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg text-white/70">Your Appointments</h2>
+                <button onClick={startNewAppointment}
+                  className="text-sm px-4 py-2 rounded-lg bg-[#c9a96e] text-black font-medium hover:bg-[#b8965d] transition">
+                  + New Appointment
+                </button>
+              </div>
+            )}
+
+            {!editingAppointmentId && appointments.length === 0 && (
+              <p className="text-white/30 text-sm">No appointments yet. Click "+ New Appointment" to schedule your first client meeting.</p>
+            )}
+
+            {!editingAppointmentId && (
+              <div className="grid gap-3">
+                {appointments.map(ap => {
+                  const linkedEvent = events.find(e => e.id === ap.linkedEventId)
+                  return (
+                    <div key={ap.id} className="rounded-xl p-4 flex items-center gap-4"
+                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-white font-medium">{ap.title}</p>
+                          <span className="text-xs px-2 py-0.5 rounded-full capitalize" style={{ background: `${APPOINTMENT_STATUS_COLOR[ap.status]}22`, color: APPOINTMENT_STATUS_COLOR[ap.status] }}>
+                            {ap.status}
+                          </span>
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/50">
+                            {APPOINTMENT_TYPE_LABEL[ap.type] || ap.type}
+                          </span>
+                          {linkedEvent && (
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/50">↳ {linkedEvent.eventName}</span>
+                          )}
+                        </div>
+                        <p className="text-white/40 text-sm mt-1">
+                          {ap.date || "No date"} {ap.startTime ? `· ${ap.startTime}` : ""} {ap.location ? `· ${ap.location}` : ""}
+                        </p>
+                        {ap.clientName && (
+                          <p className="text-white/30 text-xs mt-1">Client: {ap.clientName} {ap.clientPhone ? `· ${ap.clientPhone}` : ""}</p>
+                        )}
+                      </div>
+                      <button onClick={() => startEditAppointment(ap)}
+                        className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition">
+                        Edit
+                      </button>
+                      <button onClick={() => removeAppointment(ap.id)}
+                        className="text-xs px-2 py-1.5 rounded-lg text-white/30 hover:text-red-400 transition">
+                        ✕
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {editingAppointmentId && (
+              <div className="rounded-xl p-4 sm:p-6" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                <div className="flex items-center justify-between mb-5">
+                  <h2 className="text-lg text-white/80">{editingAppointmentId === "new" ? "New Appointment" : "Edit Appointment"}</h2>
+                  <button onClick={() => setEditingAppointmentId(null)} className="text-white/40 text-sm hover:text-white transition">Cancel</button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                  <div>
+                    <label className={labelCls}>Title</label>
+                    <input className={inputCls} value={appointmentForm.title} onChange={e => setAppointmentForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Consultation call — Khoury family" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Type</label>
+                    {customApptType ? (
+                      <div className="flex items-center gap-1">
+                        <input className={inputCls} placeholder="e.g. Tasting Session" value={appointmentForm.type} onChange={e => setAppointmentForm(f => ({ ...f, type: e.target.value }))} />
                         <button type="button" title="Choose from list instead"
-                          onClick={() => { setCustomRoleIds(ids => { const n = new Set(ids); n.delete(v.id); return n }); updateVendor(v.id, "role", "other") }}
+                          onClick={() => { setCustomApptType(false); setAppointmentForm(f => ({ ...f, type: "other" })) }}
                           className="flex-shrink-0 text-white/30 hover:text-white transition text-xs px-1">☰</button>
                       </div>
                     ) : (
-                      <DarkSelect capitalizeOptions wrapperClassName="col-span-2 sm:col-span-2" className={inputCls} value={v.role}
-                        onChange={val => {
-                          if (val === CUSTOM_ROLE) { setCustomRoleIds(ids => new Set(ids).add(v.id)); updateVendor(v.id, "role", "") }
-                          else updateVendor(v.id, "role", val)
-                        }} options={VENDOR_ROLE_OPTIONS} />
+                      <DarkSelect className={inputCls} value={appointmentForm.type}
+                        onChange={v => {
+                          if (v === CUSTOM_ROLE) { setCustomApptType(true); setAppointmentForm(f => ({ ...f, type: "" })) }
+                          else setAppointmentForm(f => ({ ...f, type: v }))
+                        }} options={APPOINTMENT_TYPE_OPTIONS} />
                     )}
-                    <input className={`${inputCls} col-span-2 sm:col-span-3`} placeholder="Name" value={v.name} onChange={e => updateVendor(v.id, "name", e.target.value)} />
-                    <input className={`${inputCls} sm:col-span-2`} placeholder="Phone" value={v.phone} onChange={e => updateVendor(v.id, "phone", e.target.value)} />
-                    <input className={`${inputCls} sm:col-span-3`} placeholder="Email" value={v.email} onChange={e => updateVendor(v.id, "email", e.target.value)} />
-                    <input className={`${inputCls} col-span-2 sm:col-span-2`} placeholder="Notes" value={v.notes} onChange={e => updateVendor(v.id, "notes", e.target.value)} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Date</label>
+                    <input type="date" className={inputCls} value={appointmentForm.date} onChange={e => setAppointmentForm(f => ({ ...f, date: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Location</label>
+                    <input className={inputCls} value={appointmentForm.location} onChange={e => setAppointmentForm(f => ({ ...f, location: e.target.value }))} placeholder="e.g. At venue, Zoom, client's home" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Start Time</label>
+                    <input type="time" className={inputCls} value={appointmentForm.startTime} onChange={e => setAppointmentForm(f => ({ ...f, startTime: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>End Time</label>
+                    <input type="time" className={inputCls} value={appointmentForm.endTime} onChange={e => setAppointmentForm(f => ({ ...f, endTime: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Status</label>
+                    <DarkSelect capitalizeOptions className={inputCls} value={appointmentForm.status} onChange={v => setAppointmentForm(f => ({ ...f, status: v }))} options={APPOINTMENT_STATUSES} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Related Event (optional)</label>
+                    <DarkSelect className={inputCls} value={appointmentForm.linkedEventId}
+                      onChange={v => setAppointmentForm(f => ({ ...f, linkedEventId: v }))}
+                      placeholder="— None —"
+                      options={[{ value: "", label: "— None —" }, ...events.map(ev => ({ value: ev.id, label: `${ev.eventName}${ev.date ? ` — ${ev.date}` : ""}` }))]} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Client Name</label>
+                    <input className={inputCls} value={appointmentForm.clientName} onChange={e => setAppointmentForm(f => ({ ...f, clientName: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Client Phone</label>
+                    <input className={inputCls} value={appointmentForm.clientPhone} onChange={e => setAppointmentForm(f => ({ ...f, clientPhone: e.target.value }))} />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className={labelCls}>Client Email</label>
+                    <input className={inputCls} value={appointmentForm.clientEmail} onChange={e => setAppointmentForm(f => ({ ...f, clientEmail: e.target.value }))} />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className={labelCls}>Notes</label>
+                    <input className={inputCls} value={appointmentForm.notes} onChange={e => setAppointmentForm(f => ({ ...f, notes: e.target.value }))} placeholder="e.g. Bring contract draft" />
                   </div>
                 </div>
-              ))}
-            </div>
 
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-[#c9a96e] text-xs uppercase tracking-widest">Timeline</p>
-              <button onClick={addTimelineItem} className="text-xs text-[#c9a96e] hover:underline">+ Add Item</button>
-            </div>
-            <div className="grid gap-2 mb-6">
-              {form.timeline.map(t => (
-                <div key={t.id} className="rounded-lg p-2 grid gap-2 items-center"
-                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", gridTemplateColumns: "minmax(90px, auto) 1fr 24px" }}>
-                  <input type="time" className={inputCls} value={t.time} onChange={e => updateTimelineItem(t.id, "time", e.target.value)} />
-                  <input className={inputCls} placeholder="e.g. Bride & groom entrance" value={t.label} onChange={e => updateTimelineItem(t.id, "label", e.target.value)} />
-                  <button onClick={() => removeTimelineItem(t.id)} className="text-white/30 hover:text-red-400 transition text-sm">✕</button>
-                </div>
-              ))}
-            </div>
-
-            <button onClick={save} disabled={saving || !form.eventName}
-              className="w-full py-3 bg-[#c9a96e] text-black font-semibold rounded-lg hover:bg-[#b8965d] transition disabled:opacity-50">
-              {saving ? "Saving..." : "Save Event"}
-            </button>
-          </div>
+                <button onClick={saveAppointment} disabled={savingAppointment || !appointmentForm.title}
+                  className="w-full py-3 bg-[#c9a96e] text-black font-semibold rounded-lg hover:bg-[#b8965d] transition disabled:opacity-50">
+                  {savingAppointment ? "Saving..." : "Save Appointment"}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
