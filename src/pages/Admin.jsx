@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react"
-import { collection, getDocs, orderBy, query, updateDoc, doc, deleteDoc, where, addDoc, serverTimestamp } from "firebase/firestore"
+import { collection, getDocs, getDoc, orderBy, query, updateDoc, doc, deleteDoc, where, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
 import { getAuth, signOut } from "firebase/auth"
 import { motion, AnimatePresence } from "framer-motion"
@@ -20,6 +20,19 @@ function formatTime12(t) {
 // Shared by the Guest Links tab's live preview and its auto-save effect, so
 // the saved guestList (used by Dashboard.jsx to compute who hasn't RSVP'd)
 // always matches exactly what's shown/generated on screen.
+// Reverses parseGuestLines, so a previously-saved guestList can be loaded
+// back into the textarea exactly as it was typed (round-trips through the
+// same comma format), letting the admin fix one line without retyping the
+// rest of the list.
+function guestListToLines(list) {
+  return list.map(g => {
+    const parts = [g.name]
+    if (g.persons || g.hideGifts) parts.push(g.persons ? String(g.persons) : "")
+    if (g.hideGifts) parts.push("NO")
+    return parts.join(", ")
+  }).join("\n")
+}
+
 function parseGuestLines(guestLines, guestSlug) {
   return guestLines
     .split("\n")
@@ -2562,10 +2575,20 @@ export default function Admin() {
   }, [guestSlug, guestLines])
   const [sentLinks, setSentLinks] = useState(new Set())
   useEffect(() => {
+    // Clear immediately on every slug change so leftover text from a
+    // previously selected wedding can never get saved onto the wrong one.
+    setGuestLines("")
     if (!guestSlug) { setSentLinks(new Set()); return }
     try {
       setSentLinks(new Set(JSON.parse(localStorage.getItem(`lumivite_sent_${guestSlug}`) || "[]")))
     } catch { setSentLinks(new Set()) }
+    let cancelled = false
+    getDoc(doc(db, "invitations", guestSlug)).then(snap => {
+      if (cancelled || !snap.exists()) return
+      const list = snap.data().guestList
+      if (list?.length) setGuestLines(guestListToLines(list))
+    }).catch(() => {})
+    return () => { cancelled = true }
   }, [guestSlug])
   const markLinkSent = (url) => {
     setSentLinks(prev => {
