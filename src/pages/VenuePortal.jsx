@@ -7,6 +7,7 @@ const EVENT_TYPES = ["wedding", "corporate", "other"]
 const STATUSES = ["inquiry", "tentative", "confirmed", "cancelled", "completed"]
 const DEPOSIT_STATUSES = ["unpaid", "partial", "paid"]
 const VENDOR_ROLES = ["caterer", "dj", "florist", "photographer", "other"]
+const VENDOR_ROLE_OPTIONS = [{ value: "caterer", label: "Catering / Food" }, "dj", "florist", "photographer", "other"]
 
 const STATUS_COLOR = {
   inquiry: "#8a8a8a", tentative: "#c9a96e", confirmed: "#4ade80",
@@ -129,7 +130,7 @@ export default function VenuePortal() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-white font-medium">{ev.eventName}</p>
-                    <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: `${STATUS_COLOR[ev.status]}22`, color: STATUS_COLOR[ev.status] }}>
+                    <span className="text-xs px-2 py-0.5 rounded-full capitalize" style={{ background: `${STATUS_COLOR[ev.status]}22`, color: STATUS_COLOR[ev.status] }}>
                       {ev.status}
                     </span>
                     {ev.linkedInvitationSlug && (
@@ -140,7 +141,7 @@ export default function VenuePortal() {
                     {ev.date || "No date"} {ev.hallName ? `· ${ev.hallName}` : ""} {ev.expectedGuestCount ? `· ${ev.expectedGuestCount} guests` : ""}
                   </p>
                   <p className="text-white/30 text-xs mt-1">
-                    Deposit: {ev.deposit?.status || "unpaid"} {ev.deposit?.amount ? `($${ev.deposit.amount}${ev.deposit.totalPrice ? ` of $${ev.deposit.totalPrice}` : ""})` : ""}
+                    Deposit: <span className="capitalize">{ev.deposit?.status || "unpaid"}</span> {ev.deposit?.amount ? `($${ev.deposit.amount}${ev.deposit.totalPrice ? ` of $${ev.deposit.totalPrice}` : ""})` : ""}
                   </p>
                 </div>
                 {ev.linkedInvitationSlug && (
@@ -180,7 +181,7 @@ export default function VenuePortal() {
               </div>
               <div>
                 <label className={labelCls}>Event Type</label>
-                <DarkSelect className={inputCls} value={form.eventType} onChange={v => setForm(f => ({ ...f, eventType: v }))} options={EVENT_TYPES} />
+                <DarkSelect capitalizeOptions className={inputCls} value={form.eventType} onChange={v => setForm(f => ({ ...f, eventType: v }))} options={EVENT_TYPES} />
               </div>
               <div>
                 <label className={labelCls}>Date</label>
@@ -200,7 +201,7 @@ export default function VenuePortal() {
               </div>
               <div>
                 <label className={labelCls}>Status</label>
-                <DarkSelect className={inputCls} value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={STATUSES} />
+                <DarkSelect capitalizeOptions className={inputCls} value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={STATUSES} />
               </div>
               <div>
                 <label className={labelCls}>Expected Guest Count</label>
@@ -217,7 +218,7 @@ export default function VenuePortal() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
               <div>
                 <label className={labelCls}>Status</label>
-                <DarkSelect className={inputCls} value={form.deposit.status} onChange={v => setForm(f => ({ ...f, deposit: { ...f.deposit, status: v } }))} options={DEPOSIT_STATUSES} />
+                <DarkSelect capitalizeOptions className={inputCls} value={form.deposit.status} onChange={v => setForm(f => ({ ...f, deposit: { ...f.deposit, status: v } }))} options={DEPOSIT_STATUSES} />
               </div>
               <div>
                 <label className={labelCls}>Amount Paid ($)</label>
@@ -244,7 +245,7 @@ export default function VenuePortal() {
                   <button onClick={() => removeVendor(v.id)}
                     className="absolute top-2 right-2 text-white/30 hover:text-red-400 transition text-sm z-10">✕</button>
                   <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 pr-6">
-                    <DarkSelect wrapperClassName="col-span-2 sm:col-span-2" className={inputCls} value={v.role} onChange={val => updateVendor(v.id, "role", val)} options={VENDOR_ROLES} />
+                    <DarkSelect capitalizeOptions wrapperClassName="col-span-2 sm:col-span-2" className={inputCls} value={v.role} onChange={val => updateVendor(v.id, "role", val)} options={VENDOR_ROLE_OPTIONS} />
                     <input className={`${inputCls} col-span-2 sm:col-span-3`} placeholder="Name" value={v.name} onChange={e => updateVendor(v.id, "name", e.target.value)} />
                     <input className={`${inputCls} sm:col-span-2`} placeholder="Phone" value={v.phone} onChange={e => updateVendor(v.id, "phone", e.target.value)} />
                     <input className={`${inputCls} sm:col-span-3`} placeholder="Email" value={v.email} onChange={e => updateVendor(v.id, "email", e.target.value)} />

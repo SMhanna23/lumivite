@@ -6,7 +6,7 @@ import { useState, useRef, useEffect } from "react"
 // so on a light-mode Windows machine the options list comes out
 // white-on-white and unreadable no matter what we style. This renders its
 // own options list instead, so it always looks the way we tell it to.
-export default function DarkSelect({ value, onChange, options, placeholder, className = "", wrapperClassName = "" }) {
+export default function DarkSelect({ value, onChange, options, placeholder, className = "", wrapperClassName = "", capitalizeOptions = false }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
@@ -24,7 +24,7 @@ export default function DarkSelect({ value, onChange, options, placeholder, clas
     <div ref={ref} className={`relative ${wrapperClassName}`}>
       <button type="button" onClick={() => setOpen(o => !o)}
         className={`${className} flex items-center justify-between gap-2 cursor-pointer`}>
-        <span className={current ? "" : "text-white/30"}>{current ? current.label : (placeholder || "Select...")}</span>
+        <span className={`${current ? "" : "text-white/30"} ${capitalizeOptions ? "capitalize" : ""}`}>{current ? current.label : (placeholder || "Select...")}</span>
         <span className="text-white/30 text-xs flex-shrink-0">{open ? "▴" : "▾"}</span>
       </button>
       {open && (
@@ -32,7 +32,7 @@ export default function DarkSelect({ value, onChange, options, placeholder, clas
           style={{ background: "#1c1712" }}>
           {opts.map(o => (
             <div key={o.value} onClick={() => { onChange(o.value); setOpen(false) }}
-              className="px-4 py-2.5 text-sm cursor-pointer hover:bg-white/10 transition"
+              className={`px-4 py-2.5 text-sm cursor-pointer hover:bg-white/10 transition ${capitalizeOptions ? "capitalize" : ""}`}
               style={{ color: o.value === value ? "#c9a96e" : "white" }}>
               {o.label}
             </div>
