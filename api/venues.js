@@ -89,7 +89,7 @@ export default async function handler(req, res) {
       let resetLink = null
       try {
         resetLink = await auth.generatePasswordResetLink(cleanEmail, {
-          url: "https://www.lumivite.net/venue/login",
+          url: "https://www.lumivite.net/partner/login",
         })
       } catch (_) {
         // Link generation can fail (e.g. unverified domain config) — the venue

@@ -53,7 +53,7 @@ function AdminRoute({ children }) {
 
   if (user === null) return <Navigate to="/admin/login" />
   if (user === undefined) return <div className="min-h-screen bg-[#0a0806]" />
-  if (role === "venue") return <Navigate to="/venue" />
+  if (role === "venue") return <Navigate to="/partner" />
   if (role === "owner") return children
   if (bootstrapError) return (
     <div className="min-h-screen bg-[#0a0806] flex items-center justify-center text-white/50 text-sm px-6 text-center">
@@ -66,9 +66,9 @@ function AdminRoute({ children }) {
 // UX-only guard for the venue partner portal.
 function VenueRoute({ children }) {
   const { user, role } = useAuthRole()
-  if (user === null) return <Navigate to="/venue/login" />
+  if (user === null) return <Navigate to="/partner/login" />
   if (user === undefined || role === null) return <div className="min-h-screen bg-[#0a0806]" />
-  if (role !== "venue") return <Navigate to="/venue/login" />
+  if (role !== "venue") return <Navigate to="/partner/login" />
   return children
 }
 
@@ -99,8 +99,11 @@ export default function App() {
         <Route path="/vendor/:venueId/:eventId" element={<VendorLink />} />
         <Route path="/admin/login" element={user && role !== "venue" ? <Navigate to="/admin" /> : <Login />} />
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
-        <Route path="/venue/login" element={user && role === "venue" ? <Navigate to="/venue" /> : <VenueLogin />} />
-        <Route path="/venue" element={<VenueRoute><VenuePortal /></VenueRoute>} />
+        <Route path="/partner/login" element={user && role === "venue" ? <Navigate to="/partner" /> : <VenueLogin />} />
+        <Route path="/partner" element={<VenueRoute><VenuePortal /></VenueRoute>} />
+        {/* Old paths from before the Event Partner Portal rename — keep working for any link already sent out. */}
+        <Route path="/venue/login" element={<Navigate to="/partner/login" />} />
+        <Route path="/venue" element={<Navigate to="/partner" />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
