@@ -82,6 +82,26 @@ export default function Dashboard() {
     return onAuthStateChanged(getAuth(), u => setIsAdmin(!!u))
   }, [])
 
+  const exportCsv = (rsvps, pending, weddingLabel) => {
+    const rows = [["Name", "Status", "Persons", "Event Choice", "Message"]]
+    for (const r of rsvps) {
+      rows.push([
+        r.name,
+        r.attending ? "Attending" : "Declined",
+        r.attending ? (r.persons || 1) : "",
+        eventChoiceLabel(r.eventChoice, invitation?.venues) || "",
+        r.wishes || "",
+      ])
+    }
+    for (const g of pending) rows.push([g.name, "Pending", g.persons || "", "", ""])
+    const csv = rows.map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")
+    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" })
+    const a = document.createElement("a")
+    a.href = URL.createObjectURL(blob)
+    a.download = `rsvps-${(weddingLabel || "guestlist").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}.csv`
+    a.click()
+  }
+
   const handleDeleteRsvp = async (rsvpId) => {
     if (!confirm("Remove this RSVP?")) return
     try {
@@ -167,6 +187,16 @@ export default function Dashboard() {
       </div>
 
       <div className="max-w-2xl mx-auto px-6 pb-20">
+
+        {rsvps.length > 0 && (
+          <div className="flex justify-end mb-4">
+            <button
+              onClick={() => exportCsv(rsvps, pending, invitation.template === "birthday" ? invitation.name : invitation.template === "occasion" ? invitation.title : `${invitation.groom}-${invitation.bride}`)}
+              className="text-xs px-4 py-2 rounded-lg border border-white/10 text-white/50 hover:text-[#c9a96e] hover:border-[#c9a96e]/40 transition flex items-center gap-1.5">
+              ⬇ Export to Excel
+            </button>
+          </div>
+        )}
 
         {/* Stats Cards */}
         <div className={`grid gap-4 mb-8 ${hasGuestList ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
