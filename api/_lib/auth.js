@@ -1,4 +1,5 @@
 import { getAuth } from "firebase-admin/auth"
+import { getFirestore } from "firebase-admin/firestore"
 
 function bearerToken(req) {
   const header = req.headers.authorization || ""
@@ -29,7 +30,12 @@ export async function requireVenue(req, venueId) {
   try {
     const decoded = await getAuth().verifyIdToken(token)
     if (decoded.role === "owner") return true
-    return decoded.role === "venue" && decoded.venueId === venueId
+    if (decoded.role !== "venue" || decoded.venueId !== venueId) return false
+    // The claim alone doesn't reflect a later "Pause" from the owner's
+    // Partners tab (that only updates the Firestore doc) — check it here,
+    // the one place every venue-scoped endpoint already calls through.
+    const snap = await getFirestore().collection("venues").doc(venueId).get()
+    return snap.exists && snap.data().status !== "paused"
   } catch {
     return false
   }

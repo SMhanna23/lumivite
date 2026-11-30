@@ -58,7 +58,20 @@ export default async function handler(req, res) {
   if (req.method === "GET" && req.query?.self === "1") {
     const { id } = req.query || {}
     if (!id || !ID_RE.test(id)) return res.status(400).json({ error: "Invalid id" })
-    if (!(await requireVenue(req, id))) return res.status(401).json({ error: "Unauthorized" })
+    // Deliberately a plain claim check, not requireVenue() — that now also
+    // blocks a paused venue, but this endpoint's whole job is letting a
+    // freshly-logged-in client find out it's paused in the first place.
+    // Returns only {name, status}, never anything sensitive.
+    const header = req.headers.authorization || ""
+    const token = header.startsWith("Bearer ") ? header.slice(7) : null
+    if (!token) return res.status(401).json({ error: "Unauthorized" })
+    try {
+      const decoded = await getAuth().verifyIdToken(token)
+      const allowed = decoded.role === "owner" || (decoded.role === "venue" && decoded.venueId === id)
+      if (!allowed) return res.status(401).json({ error: "Unauthorized" })
+    } catch {
+      return res.status(401).json({ error: "Unauthorized" })
+    }
     try {
       const db = getFirestore()
       const snap = await db.collection("venues").doc(id).get()

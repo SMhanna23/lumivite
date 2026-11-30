@@ -19,6 +19,16 @@ export default function PartnerLogin() {
         await signOut(auth)
         setError("This login is for event partners only.")
         setLoading(false)
+        return
+      }
+
+      const token = await cred.user.getIdToken()
+      const res = await fetch(`/api/venues?self=1&id=${result.claims.venueId}`, { headers: { Authorization: `Bearer ${token}` } })
+      const profile = res.ok ? await res.json() : null
+      if (profile?.status === "paused") {
+        await signOut(auth)
+        setError("This account has been paused. Please contact Lumivite.")
+        setLoading(false)
       }
     } catch (e) {
       setError("Invalid email or password")
