@@ -20,7 +20,11 @@ export function useAuthRole() {
   const load = async (u) => {
     if (!u) { setState({ user: null, role: null, venueId: null, active: true }); return }
     try {
-      const result = await u.getIdTokenResult()
+      // Force a real refresh, not the SDK's cached token — a tab that was
+      // already holding a session from before an account got paused would
+      // otherwise keep reading that session's stale (still-active) claims
+      // and never notice the change.
+      const result = await u.getIdTokenResult(true)
       setState({ user: u, role: result.claims.role || null, venueId: result.claims.venueId || null, active: result.claims.active !== false })
     } catch {
       setState({ user: u, role: null, venueId: null, active: true })

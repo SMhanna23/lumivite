@@ -14,7 +14,10 @@ export default function PartnerLogin() {
     try {
       const auth = getAuth()
       const cred = await signInWithEmailAndPassword(auth, email, password)
-      const result = await cred.user.getIdTokenResult()
+      // Force a real refresh — a tab that already held a (now stale, since
+      // paused/deleted) session for this same account must not read its
+      // old cached claims back.
+      const result = await cred.user.getIdTokenResult(true)
       if (result.claims.role !== "venue") {
         await signOut(auth)
         setError("This login is for event partners only.")
