@@ -2573,6 +2573,25 @@ export default function Admin() {
     }, 1000)
     return () => clearTimeout(t)
   }, [guestSlug, guestLines])
+  const [guestListRestoring, setGuestListRestoring] = useState(false)
+  const guestRestoreRequestRef = useRef(null)
+  const restoreSavedGuestList = async (slug, { silent } = {}) => {
+    if (!slug) return
+    guestRestoreRequestRef.current = slug
+    if (!silent) setGuestListRestoring(true)
+    try {
+      const snap = await getDoc(doc(db, "invitations", slug))
+      if (guestRestoreRequestRef.current !== slug) return // a newer request superseded this one
+      if (snap.exists() && snap.data().guestList?.length) {
+        setGuestLines(guestListToLines(snap.data().guestList))
+      } else if (!silent) {
+        alert("No saved guest list found for this wedding yet.")
+      }
+    } catch {
+      if (!silent) alert("Couldn't load the saved list — try again.")
+    }
+    if (!silent && guestRestoreRequestRef.current === slug) setGuestListRestoring(false)
+  }
   const [sentLinks, setSentLinks] = useState(new Set())
   useEffect(() => {
     // Clear immediately on every slug change so leftover text from a
@@ -2582,13 +2601,7 @@ export default function Admin() {
     try {
       setSentLinks(new Set(JSON.parse(localStorage.getItem(`lumivite_sent_${guestSlug}`) || "[]")))
     } catch { setSentLinks(new Set()) }
-    let cancelled = false
-    getDoc(doc(db, "invitations", guestSlug)).then(snap => {
-      if (cancelled || !snap.exists()) return
-      const list = snap.data().guestList
-      if (list?.length) setGuestLines(guestListToLines(list))
-    }).catch(() => {})
-    return () => { cancelled = true }
+    restoreSavedGuestList(guestSlug, { silent: true })
   }, [guestSlug])
   const markLinkSent = (url) => {
     setSentLinks(prev => {
@@ -3217,23 +3230,32 @@ export default function Admin() {
                       <label className="text-white/30 text-xs uppercase tracking-widest">
                         Guest List <span className="text-white/20 normal-case font-normal">(one per line — add ", 2" for couples/families, then ", NO" to hide the gift registry from them)</span>
                       </label>
-                      <label className="cursor-pointer text-xs px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5"
-                        style={{ borderColor: "rgba(201,169,110,0.3)", color: "#c9a96e", background: "rgba(201,169,110,0.06)" }}>
-                        📂 Import CSV
-                        <input type="file" accept=".csv" className="hidden" onChange={e => {
-                          const file = e.target.files[0]
-                          if (!file) return
-                          const reader = new FileReader()
-                          reader.onload = ev => {
-                            const lines = ev.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
-                            // Skip header row if first cell looks like "name"/"guest"
-                            const start = /^(name|guest|full.?name)/i.test(lines[0]?.split(",")[0]) ? 1 : 0
-                            setGuestLines(lines.slice(start).join("\n"))
-                          }
-                          reader.readAsText(file)
-                          e.target.value = ""
-                        }} />
-                      </label>
+                      <div className="flex items-center gap-2">
+                        {guestSlug && (
+                          <button type="button" onClick={() => restoreSavedGuestList(guestSlug)} disabled={guestListRestoring}
+                            className="text-xs px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 disabled:opacity-50"
+                            style={{ borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.5)" }}>
+                            ↺ {guestListRestoring ? "Restoring..." : "Restore Saved List"}
+                          </button>
+                        )}
+                        <label className="cursor-pointer text-xs px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5"
+                          style={{ borderColor: "rgba(201,169,110,0.3)", color: "#c9a96e", background: "rgba(201,169,110,0.06)" }}>
+                          📂 Import CSV
+                          <input type="file" accept=".csv" className="hidden" onChange={e => {
+                            const file = e.target.files[0]
+                            if (!file) return
+                            const reader = new FileReader()
+                            reader.onload = ev => {
+                              const lines = ev.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+                              // Skip header row if first cell looks like "name"/"guest"
+                              const start = /^(name|guest|full.?name)/i.test(lines[0]?.split(",")[0]) ? 1 : 0
+                              setGuestLines(lines.slice(start).join("\n"))
+                            }
+                            reader.readAsText(file)
+                            e.target.value = ""
+                          }} />
+                        </label>
+                      </div>
                     </div>
                     <textarea value={guestLines} onChange={e => setGuestLines(e.target.value)}
                       placeholder={"Sarah & Michael\nJohn Smith, 2\nNadia Haddad\nThe Abboud Family, 4\nElie & Joelle Khoury, 2, NO\nLara Khoury"}
