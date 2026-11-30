@@ -39,25 +39,40 @@ function sanitizeAppointment(input) {
   }
 }
 
+function sanitizeReminder(input) {
+  return {
+    title: cleanStr(input?.title) || "Untitled Reminder",
+    dueDate: typeof input?.dueDate === "string" && DATE_RE.test(input.dueDate) ? input.dueDate : "",
+    linkedEventId: input?.linkedEventId ? cleanStr(input.linkedEventId, 40) : null,
+    done: !!input?.done,
+  }
+}
+
+// Reminders share this file with Appointments (?resource=reminders) rather
+// than getting their own serverless function — Vercel's Hobby plan caps a
+// deployment at 12 functions, and this project is already near that limit.
 export default async function handler(req, res) {
   const { venueId } = req.query || {}
   if (!venueId || !ID_RE.test(venueId)) return res.status(400).json({ error: "Invalid venueId" })
   if (!(await requireVenue(req, venueId))) return res.status(401).json({ error: "Unauthorized" })
 
+  const isReminder = req.query?.resource === "reminders"
+  const idField = isReminder ? "reminderId" : "appointmentId"
+  const listKey = isReminder ? "reminders" : "appointments"
+  const sanitize = isReminder ? sanitizeReminder : sanitizeAppointment
+  const col = getFirestore().collection("venues").doc(venueId).collection(listKey)
+
   if (req.method === "GET") {
     try {
-      const db = getFirestore()
-      const col = db.collection("venues").doc(venueId).collection("appointments")
-
       if (req.query?.list === "1") {
-        const snap = await col.orderBy("date", "asc").get()
-        return res.status(200).json({ appointments: snap.docs.map(d => ({ id: d.id, ...d.data() })) })
+        const snap = isReminder ? await col.orderBy("createdAt", "desc").get() : await col.orderBy("date", "asc").get()
+        return res.status(200).json({ [listKey]: snap.docs.map(d => ({ id: d.id, ...d.data() })) })
       }
 
-      const { appointmentId } = req.query || {}
-      if (!appointmentId || !ID_RE.test(appointmentId)) return res.status(400).json({ error: "Invalid appointmentId" })
-      const snap = await col.doc(appointmentId).get()
-      if (!snap.exists) return res.status(404).json({ error: "Appointment not found" })
+      const id = req.query?.[idField]
+      if (!id || !ID_RE.test(id)) return res.status(400).json({ error: `Invalid ${idField}` })
+      const snap = await col.doc(id).get()
+      if (!snap.exists) return res.status(404).json({ error: "Not found" })
       return res.status(200).json({ id: snap.id, ...snap.data() })
     } catch (e) {
       return res.status(500).json({ error: "Lookup failed" })
@@ -65,19 +80,16 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "PUT") {
-    const { appointmentId } = req.body || {}
-    const clean = sanitizeAppointment(req.body || {})
+    const id = (req.body || {})[idField]
+    const clean = sanitize(req.body || {})
 
     try {
-      const db = getFirestore()
-      const col = db.collection("venues").doc(venueId).collection("appointments")
-
-      if (appointmentId && ID_RE.test(appointmentId)) {
-        await col.doc(appointmentId).set({ ...clean, updatedAt: new Date() }, { merge: true })
-        return res.status(200).json({ id: appointmentId })
+      if (id && ID_RE.test(id)) {
+        await col.doc(id).set(isReminder ? clean : { ...clean, updatedAt: new Date() }, { merge: true })
+        return res.status(200).json({ id })
       }
 
-      const ref = await col.add({ ...clean, createdAt: new Date(), updatedAt: new Date() })
+      const ref = await col.add(isReminder ? { ...clean, createdAt: new Date() } : { ...clean, createdAt: new Date(), updatedAt: new Date() })
       return res.status(200).json({ id: ref.id })
     } catch (e) {
       return res.status(500).json({ error: "Save failed" })
@@ -85,11 +97,10 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "DELETE") {
-    const { appointmentId } = req.query || {}
-    if (!appointmentId || !ID_RE.test(appointmentId)) return res.status(400).json({ error: "Invalid appointmentId" })
+    const id = req.query?.[idField]
+    if (!id || !ID_RE.test(id)) return res.status(400).json({ error: `Invalid ${idField}` })
     try {
-      const db = getFirestore()
-      await db.collection("venues").doc(venueId).collection("appointments").doc(appointmentId).delete()
+      await col.doc(id).delete()
       return res.status(200).json({ success: true })
     } catch (e) {
       return res.status(500).json({ error: "Delete failed" })

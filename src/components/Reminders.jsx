@@ -20,7 +20,7 @@ export default function Reminders({ user, venueId }) {
     setLoading(true)
     try {
       const headers = await authHeader()
-      const res = await fetch(`/api/venue-reminders?venueId=${venueId}&list=1`, { headers })
+      const res = await fetch(`/api/venue-appointments?venueId=${venueId}&resource=reminders&list=1`, { headers })
       if (res.ok) setReminders((await res.json()).reminders || [])
     } catch (_) {}
     setLoading(false)
@@ -33,7 +33,7 @@ export default function Reminders({ user, venueId }) {
     setAdding(true)
     try {
       const headers = { ...(await authHeader()), "Content-Type": "application/json" }
-      const res = await fetch(`/api/venue-reminders?venueId=${venueId}`, {
+      const res = await fetch(`/api/venue-appointments?venueId=${venueId}&resource=reminders`, {
         method: "PUT", headers, body: JSON.stringify({ title, dueDate, done: false }),
       })
       if (res.ok) { setTitle(""); setDueDate(""); load() }
@@ -45,7 +45,7 @@ export default function Reminders({ user, venueId }) {
     setReminders(rs => rs.map(x => x.id === r.id ? { ...x, done: !x.done } : x))
     try {
       const headers = { ...(await authHeader()), "Content-Type": "application/json" }
-      await fetch(`/api/venue-reminders?venueId=${venueId}`, {
+      await fetch(`/api/venue-appointments?venueId=${venueId}&resource=reminders`, {
         method: "PUT", headers, body: JSON.stringify({ reminderId: r.id, title: r.title, dueDate: r.dueDate, linkedEventId: r.linkedEventId, done: !r.done }),
       })
     } catch (_) {}
@@ -55,7 +55,7 @@ export default function Reminders({ user, venueId }) {
     setReminders(rs => rs.filter(x => x.id !== id))
     try {
       const headers = await authHeader()
-      await fetch(`/api/venue-reminders?venueId=${venueId}&reminderId=${id}`, { method: "DELETE", headers })
+      await fetch(`/api/venue-appointments?venueId=${venueId}&resource=reminders&reminderId=${id}`, { method: "DELETE", headers })
     } catch (_) {}
   }
 
