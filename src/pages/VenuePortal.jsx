@@ -167,13 +167,13 @@ export default function VenuePortal() {
         )}
 
         {editingId && (
-          <div className="rounded-xl p-6" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <div className="rounded-xl p-4 sm:p-6" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg text-white/80">{editingId === "new" ? "New Event" : "Edit Event"}</h2>
               <button onClick={() => setEditingId(null)} className="text-white/40 text-sm hover:text-white transition">Cancel</button>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
               <div>
                 <label className={labelCls}>Event Name</label>
                 <input className={inputCls} value={form.eventName} onChange={e => setForm(f => ({ ...f, eventName: e.target.value }))} placeholder="e.g. Khoury & Haddad Wedding" />
@@ -206,7 +206,7 @@ export default function VenuePortal() {
                 <label className={labelCls}>Expected Guest Count</label>
                 <input type="number" className={inputCls} value={form.expectedGuestCount} onChange={e => setForm(f => ({ ...f, expectedGuestCount: e.target.value }))} />
               </div>
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <label className={labelCls}>Linked Lumivite Invitation Slug (optional)</label>
                 <input className={inputCls} value={form.linkedInvitationSlug} onChange={e => setForm(f => ({ ...f, linkedInvitationSlug: e.target.value }))} placeholder="e.g. khoury-haddad-2026" />
                 <p className="text-white/25 text-xs mt-1">If the couple bought a Lumivite invitation, enter its link slug here to unlock the seating plan tool for this event.</p>
@@ -214,7 +214,7 @@ export default function VenuePortal() {
             </div>
 
             <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">Deposit (tracked manually — no online payment)</p>
-            <div className="grid grid-cols-3 gap-4 mb-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
               <div>
                 <label className={labelCls}>Status</label>
                 <DarkSelect className={inputCls} value={form.deposit.status} onChange={v => setForm(f => ({ ...f, deposit: { ...f.deposit, status: v } }))} options={DEPOSIT_STATUSES} />
@@ -227,7 +227,7 @@ export default function VenuePortal() {
                 <label className={labelCls}>Total Price ($)</label>
                 <input type="number" className={inputCls} value={form.deposit.totalPrice} onChange={e => setForm(f => ({ ...f, deposit: { ...f.deposit, totalPrice: e.target.value } }))} />
               </div>
-              <div className="col-span-3">
+              <div className="sm:col-span-3">
                 <label className={labelCls}>Note</label>
                 <input className={inputCls} value={form.deposit.note} onChange={e => setForm(f => ({ ...f, deposit: { ...f.deposit, note: e.target.value } }))} placeholder="e.g. Paid via bank transfer on Nov 10" />
               </div>
@@ -237,15 +237,19 @@ export default function VenuePortal() {
               <p className="text-[#c9a96e] text-xs uppercase tracking-widest">Vendors</p>
               <button onClick={addVendor} className="text-xs text-[#c9a96e] hover:underline">+ Add Vendor</button>
             </div>
-            <div className="grid gap-2 mb-5">
+            <div className="grid gap-3 mb-5">
               {form.vendors.map(v => (
-                <div key={v.id} className="grid grid-cols-12 gap-2 items-center">
-                  <DarkSelect wrapperClassName="col-span-2" className={inputCls} value={v.role} onChange={val => updateVendor(v.id, "role", val)} options={VENDOR_ROLES} />
-                  <input className={`${inputCls} col-span-3`} placeholder="Name" value={v.name} onChange={e => updateVendor(v.id, "name", e.target.value)} />
-                  <input className={`${inputCls} col-span-2`} placeholder="Phone" value={v.phone} onChange={e => updateVendor(v.id, "phone", e.target.value)} />
-                  <input className={`${inputCls} col-span-3`} placeholder="Email" value={v.email} onChange={e => updateVendor(v.id, "email", e.target.value)} />
-                  <input className={`${inputCls} col-span-1`} placeholder="Notes" value={v.notes} onChange={e => updateVendor(v.id, "notes", e.target.value)} />
-                  <button onClick={() => removeVendor(v.id)} className="col-span-1 text-white/30 hover:text-red-400 transition text-sm">✕</button>
+                <div key={v.id} className="rounded-lg p-3 relative"
+                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                  <button onClick={() => removeVendor(v.id)}
+                    className="absolute top-2 right-2 text-white/30 hover:text-red-400 transition text-sm z-10">✕</button>
+                  <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 pr-6">
+                    <DarkSelect wrapperClassName="col-span-2 sm:col-span-2" className={inputCls} value={v.role} onChange={val => updateVendor(v.id, "role", val)} options={VENDOR_ROLES} />
+                    <input className={`${inputCls} col-span-2 sm:col-span-3`} placeholder="Name" value={v.name} onChange={e => updateVendor(v.id, "name", e.target.value)} />
+                    <input className={`${inputCls} sm:col-span-2`} placeholder="Phone" value={v.phone} onChange={e => updateVendor(v.id, "phone", e.target.value)} />
+                    <input className={`${inputCls} sm:col-span-3`} placeholder="Email" value={v.email} onChange={e => updateVendor(v.id, "email", e.target.value)} />
+                    <input className={`${inputCls} col-span-2 sm:col-span-2`} placeholder="Notes" value={v.notes} onChange={e => updateVendor(v.id, "notes", e.target.value)} />
+                  </div>
                 </div>
               ))}
             </div>
@@ -256,10 +260,11 @@ export default function VenuePortal() {
             </div>
             <div className="grid gap-2 mb-6">
               {form.timeline.map(t => (
-                <div key={t.id} className="grid grid-cols-12 gap-2 items-center">
-                  <input type="time" className={`${inputCls} col-span-2`} value={t.time} onChange={e => updateTimelineItem(t.id, "time", e.target.value)} />
-                  <input className={`${inputCls} col-span-9`} placeholder="e.g. Bride & groom entrance" value={t.label} onChange={e => updateTimelineItem(t.id, "label", e.target.value)} />
-                  <button onClick={() => removeTimelineItem(t.id)} className="col-span-1 text-white/30 hover:text-red-400 transition text-sm">✕</button>
+                <div key={t.id} className="rounded-lg p-2 grid gap-2 items-center"
+                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", gridTemplateColumns: "minmax(90px, auto) 1fr 24px" }}>
+                  <input type="time" className={inputCls} value={t.time} onChange={e => updateTimelineItem(t.id, "time", e.target.value)} />
+                  <input className={inputCls} placeholder="e.g. Bride & groom entrance" value={t.label} onChange={e => updateTimelineItem(t.id, "label", e.target.value)} />
+                  <button onClick={() => removeTimelineItem(t.id)} className="text-white/30 hover:text-red-400 transition text-sm">✕</button>
                 </div>
               ))}
             </div>
