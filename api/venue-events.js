@@ -15,7 +15,6 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const EVENT_TYPES = ["wedding", "corporate", "other"]
 const STATUSES = ["inquiry", "tentative", "confirmed", "cancelled", "completed"]
 const DEPOSIT_STATUSES = ["unpaid", "partial", "paid"]
-const VENDOR_ROLES = ["caterer", "dj", "florist", "photographer", "other"]
 const MAX_VENDORS = 30
 const MAX_TIMELINE = 60
 const MAX_STR = 150
@@ -28,7 +27,9 @@ function sanitizeVendors(input) {
   if (!Array.isArray(input)) return []
   return input.slice(0, MAX_VENDORS).map(v => ({
     id: cleanStr(v?.id, 40) || Math.random().toString(36).slice(2, 10),
-    role: VENDOR_ROLES.includes(v?.role) ? v.role : "other",
+    // Free text, not a whitelist — the admin UI offers presets but also
+    // lets the venue type a role that isn't listed.
+    role: cleanStr(v?.role, 40) || "other",
     name: cleanStr(v?.name),
     phone: cleanStr(v?.phone, 40),
     email: cleanStr(v?.email, 150),

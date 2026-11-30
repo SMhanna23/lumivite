@@ -1,7 +1,18 @@
 import { useState, useEffect } from "react"
 import { useParams } from "react-router-dom"
 
-const ROLE_ICON = { caterer: "🍽️", dj: "🎵", florist: "💐", photographer: "📸", other: "🔧" }
+const ROLE_ICON = {
+  caterer: "🍽️", dj: "🎵", florist: "💐", photographer: "📸",
+  rental_cars: "🚗", zaffa: "🥁", wedding_cake: "🎂", church: "⛪",
+  venue: "🏛️", fireworks: "🎆", hostess: "💁", sound_lighting: "🔊",
+  tables_chairs: "🪑", other: "🔧",
+}
+const ROLE_LABEL = {
+  caterer: "Catering / Food", dj: "Dj", florist: "Florist", photographer: "Photographer",
+  rental_cars: "Rental Cars", zaffa: "Zaffa", wedding_cake: "Wedding Cake", church: "Church",
+  venue: "Venue", fireworks: "Fireworks", hostess: "Hostess", sound_lighting: "Sound & Lighting",
+  tables_chairs: "Tables & Chairs", other: "Other",
+}
 
 export default function VendorLink() {
   const { venueId, eventId } = useParams()
@@ -65,7 +76,7 @@ export default function VendorLink() {
             <div className="grid gap-2">
               {event.vendors.map(v => (
                 <div key={v.id} className="rounded-lg px-4 py-3" style={{ background: "rgba(255,255,255,0.03)" }}>
-                  <p className="text-white text-sm font-medium">{ROLE_ICON[v.role] || "🔧"} {v.name} <span className="text-white/30 text-xs capitalize">({v.role})</span></p>
+                  <p className="text-white text-sm font-medium">{ROLE_ICON[v.role] || "🔧"} {v.name} <span className="text-white/30 text-xs capitalize">({ROLE_LABEL[v.role] || v.role})</span></p>
                   <p className="text-white/40 text-xs mt-1">{v.phone} {v.email ? `· ${v.email}` : ""}</p>
                   {v.notes && <p className="text-white/30 text-xs mt-1">{v.notes}</p>}
                 </div>

@@ -6,8 +6,25 @@ import DarkSelect from "../components/DarkSelect"
 const EVENT_TYPES = ["wedding", "corporate", "other"]
 const STATUSES = ["inquiry", "tentative", "confirmed", "cancelled", "completed"]
 const DEPOSIT_STATUSES = ["unpaid", "partial", "paid"]
-const VENDOR_ROLES = ["caterer", "dj", "florist", "photographer", "other"]
-const VENDOR_ROLE_OPTIONS = [{ value: "caterer", label: "Catering / Food" }, "dj", "florist", "photographer", "other"]
+const VENDOR_ROLES = ["caterer", "dj", "florist", "photographer", "rental_cars", "zaffa", "wedding_cake", "church", "venue", "fireworks", "hostess", "sound_lighting", "tables_chairs", "other"]
+const CUSTOM_ROLE = "__custom__"
+const VENDOR_ROLE_OPTIONS = [
+  { value: "caterer", label: "Catering / Food" },
+  { value: "dj", label: "Dj" },
+  { value: "florist", label: "Florist" },
+  { value: "photographer", label: "Photographer" },
+  { value: "rental_cars", label: "Rental Cars" },
+  { value: "zaffa", label: "Zaffa" },
+  { value: "wedding_cake", label: "Wedding Cake" },
+  { value: "church", label: "Church" },
+  { value: "venue", label: "Venue" },
+  { value: "fireworks", label: "Fireworks" },
+  { value: "hostess", label: "Hostess" },
+  { value: "sound_lighting", label: "Sound & Lighting" },
+  { value: "tables_chairs", label: "Tables & Chairs" },
+  { value: "other", label: "Other" },
+  { value: CUSTOM_ROLE, label: "✎ Type my own..." },
+]
 
 const STATUS_COLOR = {
   inquiry: "#8a8a8a", tentative: "#c9a96e", confirmed: "#4ade80",
@@ -29,6 +46,7 @@ export default function VenuePortal() {
   const [editingId, setEditingId] = useState(null) // "new" | eventId | null
   const [form, setForm] = useState(emptyForm())
   const [saving, setSaving] = useState(false)
+  const [customRoleIds, setCustomRoleIds] = useState(new Set())
 
   const authHeader = async () => {
     const token = await user.getIdToken()
@@ -245,7 +263,20 @@ export default function VenuePortal() {
                   <button onClick={() => removeVendor(v.id)}
                     className="absolute top-2 right-2 text-white/30 hover:text-red-400 transition text-sm z-10">✕</button>
                   <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 pr-6">
-                    <DarkSelect capitalizeOptions wrapperClassName="col-span-2 sm:col-span-2" className={inputCls} value={v.role} onChange={val => updateVendor(v.id, "role", val)} options={VENDOR_ROLE_OPTIONS} />
+                    {customRoleIds.has(v.id) || (v.role && !VENDOR_ROLES.includes(v.role)) ? (
+                      <div className="col-span-2 sm:col-span-2 flex items-center gap-1">
+                        <input className={inputCls} placeholder="e.g. Wedding Car Rental" value={v.role} onChange={e => updateVendor(v.id, "role", e.target.value)} />
+                        <button type="button" title="Choose from list instead"
+                          onClick={() => { setCustomRoleIds(ids => { const n = new Set(ids); n.delete(v.id); return n }); updateVendor(v.id, "role", "other") }}
+                          className="flex-shrink-0 text-white/30 hover:text-white transition text-xs px-1">☰</button>
+                      </div>
+                    ) : (
+                      <DarkSelect capitalizeOptions wrapperClassName="col-span-2 sm:col-span-2" className={inputCls} value={v.role}
+                        onChange={val => {
+                          if (val === CUSTOM_ROLE) { setCustomRoleIds(ids => new Set(ids).add(v.id)); updateVendor(v.id, "role", "") }
+                          else updateVendor(v.id, "role", val)
+                        }} options={VENDOR_ROLE_OPTIONS} />
+                    )}
                     <input className={`${inputCls} col-span-2 sm:col-span-3`} placeholder="Name" value={v.name} onChange={e => updateVendor(v.id, "name", e.target.value)} />
                     <input className={`${inputCls} sm:col-span-2`} placeholder="Phone" value={v.phone} onChange={e => updateVendor(v.id, "phone", e.target.value)} />
                     <input className={`${inputCls} sm:col-span-3`} placeholder="Email" value={v.email} onChange={e => updateVendor(v.id, "email", e.target.value)} />
