@@ -24,10 +24,18 @@ export default function PartnerLogin() {
 
       const token = await cred.user.getIdToken()
       const res = await fetch(`/api/venues?self=1&id=${result.claims.venueId}`, { headers: { Authorization: `Bearer ${token}` } })
+
+      if (res.status === 404) {
+        await signOut(auth)
+        setError("This account has been deleted. Please contact Lumivite support.")
+        setLoading(false)
+        return
+      }
+
       const profile = res.ok ? await res.json() : null
       if (profile?.status === "paused") {
         await signOut(auth)
-        setError("This account has been paused. Please contact Lumivite.")
+        setError("This account isn't active right now. Please contact Lumivite support.")
         setLoading(false)
       }
     } catch (e) {

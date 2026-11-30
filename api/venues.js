@@ -173,12 +173,13 @@ export default async function handler(req, res) {
     const { id } = req.query || {}
     if (!id || !ID_RE.test(id)) return res.status(400).json({ error: "Invalid id" })
     try {
-      const db = getFirestore()
-      const snap = await db.collection("venues").doc(id).get()
-      if (snap.exists && snap.data().authUid) {
-        try { await getAuth().deleteUser(snap.data().authUid) } catch (_) {}
-      }
-      await db.collection("venues").doc(id).delete()
+      // Deliberately leaves the Firebase Auth login itself in place and
+      // only removes the Firestore venue doc — that's what every
+      // venue-scoped check (requireVenue, PartnerLogin, PartnerPortal)
+      // actually keys off of, so a deleted venue is cleanly detected as
+      // "doc not found" instead of Firebase's ambiguous sign-in error
+      // (which can't reliably distinguish "deleted" from "wrong password").
+      await getFirestore().collection("venues").doc(id).delete()
       return res.status(200).json({ success: true })
     } catch (e) {
       return res.status(500).json({ error: "Delete failed" })
