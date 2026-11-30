@@ -14,9 +14,10 @@ const ID_RE = /^[a-zA-Z0-9_-]{1,64}$/
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const EVENT_TYPES = ["wedding", "corporate", "other"]
 const STATUSES = ["inquiry", "tentative", "confirmed", "cancelled", "completed"]
-const DEPOSIT_STATUSES = ["unpaid", "partial", "paid"]
+const CEREMONY_SETTINGS = ["indoor", "outdoor"]
 const MAX_VENDORS = 30
 const MAX_TIMELINE = 60
+const MAX_PAYMENTS = 24
 const MAX_STR = 150
 
 function cleanStr(v, max = MAX_STR) {
@@ -47,8 +48,18 @@ function sanitizeTimeline(input) {
   })).filter(t => t.label)
 }
 
+function sanitizePayments(input) {
+  if (!Array.isArray(input)) return []
+  return input.slice(0, MAX_PAYMENTS).map(p => ({
+    id: cleanStr(p?.id, 40) || Math.random().toString(36).slice(2, 10),
+    amount: Math.max(0, Math.min(1000000, Number(p?.amount) || 0)),
+    date: typeof p?.date === "string" && DATE_RE.test(p.date) ? p.date : "",
+    note: cleanStr(p?.note, 150),
+  }))
+}
+
 function sanitizeEvent(input) {
-  const deposit = input?.deposit || {}
+  const budget = input?.budget || {}
   return {
     eventName: cleanStr(input?.eventName) || "Untitled Event",
     eventType: EVENT_TYPES.includes(input?.eventType) ? input.eventType : "wedding",
@@ -58,11 +69,18 @@ function sanitizeEvent(input) {
     hallName: cleanStr(input?.hallName),
     status: STATUSES.includes(input?.status) ? input.status : "inquiry",
     expectedGuestCount: Math.max(0, Math.min(10000, Number(input?.expectedGuestCount) || 0)),
-    deposit: {
-      status: DEPOSIT_STATUSES.includes(deposit.status) ? deposit.status : "unpaid",
-      amount: Math.max(0, Math.min(1000000, Number(deposit.amount) || 0)),
-      totalPrice: Math.max(0, Math.min(1000000, Number(deposit.totalPrice) || 0)),
-      note: cleanStr(deposit.note, 300),
+    ceremonySetting: CEREMONY_SETTINGS.includes(input?.ceremonySetting) ? input.ceremonySetting : "indoor",
+    seatingCount: Math.max(0, Math.min(100000, Number(input?.seatingCount) || 0)),
+    venueMeasurements: cleanStr(input?.venueMeasurements, 200),
+    churchMeasurements: cleanStr(input?.churchMeasurements, 200),
+    brideHouseLocation: cleanStr(input?.brideHouseLocation, 200),
+    groomHouseLocation: cleanStr(input?.groomHouseLocation, 200),
+    budget: {
+      realCost: Math.max(0, Math.min(1000000, Number(budget.realCost) || 0)),
+      clientCost: Math.max(0, Math.min(1000000, Number(budget.clientCost) || 0)),
+      payments: sanitizePayments(budget.payments),
+      scheduledDate: typeof budget.scheduledDate === "string" && DATE_RE.test(budget.scheduledDate) ? budget.scheduledDate : "",
+      note: cleanStr(budget.note, 300),
     },
     linkedInvitationSlug: input?.linkedInvitationSlug ? cleanStr(input.linkedInvitationSlug, 100) : null,
     vendors: sanitizeVendors(input?.vendors),

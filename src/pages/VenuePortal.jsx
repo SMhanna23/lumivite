@@ -5,7 +5,6 @@ import DarkSelect from "../components/DarkSelect"
 
 const EVENT_TYPES = ["wedding", "corporate", "other"]
 const STATUSES = ["inquiry", "tentative", "confirmed", "cancelled", "completed"]
-const DEPOSIT_STATUSES = ["unpaid", "partial", "paid"]
 const VENDOR_ROLES = ["caterer", "dj", "florist", "photographer", "rental_cars", "zaffa", "wedding_cake", "church", "venue", "fireworks", "hostess", "sound_lighting", "tables_chairs", "other"]
 const CUSTOM_ROLE = "__custom__"
 const VENDOR_ROLE_OPTIONS = [
@@ -31,12 +30,22 @@ const STATUS_COLOR = {
   cancelled: "#f87171", completed: "#60a5fa",
 }
 
+const CEREMONY_SETTINGS = ["indoor", "outdoor"]
+
 const emptyForm = () => ({
   eventName: "", eventType: "wedding", date: "", startTime: "", endTime: "", hallName: "",
   status: "inquiry", expectedGuestCount: "", linkedInvitationSlug: "",
-  deposit: { status: "unpaid", amount: "", totalPrice: "", note: "" },
+  budget: { realCost: "", clientCost: "", payments: [], scheduledDate: "", note: "" },
+  ceremonySetting: "indoor", seatingCount: "",
+  venueMeasurements: "", churchMeasurements: "",
+  brideHouseLocation: "", groomHouseLocation: "",
   vendors: [], timeline: [],
 })
+
+const remainingBalance = (budget) => {
+  const paid = (budget?.payments || []).reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+  return (Number(budget?.clientCost) || 0) - paid
+}
 
 export default function VenuePortal() {
   const { user, venueId } = useAuthRole()
@@ -77,7 +86,14 @@ export default function VenuePortal() {
       date: ev.date || "", startTime: ev.startTime || "", endTime: ev.endTime || "",
       hallName: ev.hallName || "", status: ev.status || "inquiry",
       expectedGuestCount: ev.expectedGuestCount || "", linkedInvitationSlug: ev.linkedInvitationSlug || "",
-      deposit: { status: ev.deposit?.status || "unpaid", amount: ev.deposit?.amount || "", totalPrice: ev.deposit?.totalPrice || "", note: ev.deposit?.note || "" },
+      budget: {
+        realCost: ev.budget?.realCost || "", clientCost: ev.budget?.clientCost || "",
+        payments: ev.budget?.payments || [], scheduledDate: ev.budget?.scheduledDate || "",
+        note: ev.budget?.note || "",
+      },
+      ceremonySetting: ev.ceremonySetting || "indoor", seatingCount: ev.seatingCount || "",
+      venueMeasurements: ev.venueMeasurements || "", churchMeasurements: ev.churchMeasurements || "",
+      brideHouseLocation: ev.brideHouseLocation || "", groomHouseLocation: ev.groomHouseLocation || "",
       vendors: ev.vendors || [], timeline: ev.timeline || [],
     })
     setEditingId(ev.id)
@@ -105,6 +121,10 @@ export default function VenuePortal() {
   const addVendor = () => setForm(f => ({ ...f, vendors: [...f.vendors, { id: Math.random().toString(36).slice(2), role: "other", name: "", phone: "", email: "", notes: "" }] }))
   const updateVendor = (id, field, value) => setForm(f => ({ ...f, vendors: f.vendors.map(v => v.id === id ? { ...v, [field]: value } : v) }))
   const removeVendor = (id) => setForm(f => ({ ...f, vendors: f.vendors.filter(v => v.id !== id) }))
+
+  const addPayment = () => setForm(f => ({ ...f, budget: { ...f.budget, payments: [...f.budget.payments, { id: Math.random().toString(36).slice(2), amount: "", date: "", note: "" }] } }))
+  const updatePayment = (id, field, value) => setForm(f => ({ ...f, budget: { ...f.budget, payments: f.budget.payments.map(p => p.id === id ? { ...p, [field]: value } : p) } }))
+  const removePayment = (id) => setForm(f => ({ ...f, budget: { ...f.budget, payments: f.budget.payments.filter(p => p.id !== id) } }))
 
   const addTimelineItem = () => setForm(f => ({ ...f, timeline: [...f.timeline, { id: Math.random().toString(36).slice(2), time: "", label: "" }] }))
   const updateTimelineItem = (id, field, value) => setForm(f => ({ ...f, timeline: f.timeline.map(t => t.id === id ? { ...t, [field]: value } : t) }))
@@ -158,9 +178,14 @@ export default function VenuePortal() {
                   <p className="text-white/40 text-sm mt-1">
                     {ev.date || "No date"} {ev.hallName ? `· ${ev.hallName}` : ""} {ev.expectedGuestCount ? `· ${ev.expectedGuestCount} guests` : ""}
                   </p>
-                  <p className="text-white/30 text-xs mt-1">
-                    Deposit: <span className="capitalize">{ev.deposit?.status || "unpaid"}</span> {ev.deposit?.amount ? `($${ev.deposit.amount}${ev.deposit.totalPrice ? ` of $${ev.deposit.totalPrice}` : ""})` : ""}
-                  </p>
+                  {ev.budget?.clientCost > 0 && (
+                    <p className="text-white/30 text-xs mt-1">
+                      Client Cost: ${ev.budget.clientCost} · {ev.budget.payments?.length || 0} payment{(ev.budget.payments?.length || 0) !== 1 ? "s" : ""} ·{" "}
+                      <span style={{ color: remainingBalance(ev.budget) <= 0 ? "#4ade80" : "#facc15" }}>
+                        {remainingBalance(ev.budget) <= 0 ? "Paid in full" : `$${remainingBalance(ev.budget)} remaining`}
+                      </span>
+                    </p>
+                  )}
                 </div>
                 {ev.linkedInvitationSlug && (
                   <a href={`/seating/${ev.linkedInvitationSlug}`} target="_blank" rel="noreferrer"
@@ -225,6 +250,30 @@ export default function VenuePortal() {
                 <label className={labelCls}>Expected Guest Count</label>
                 <input type="number" className={inputCls} value={form.expectedGuestCount} onChange={e => setForm(f => ({ ...f, expectedGuestCount: e.target.value }))} />
               </div>
+              <div>
+                <label className={labelCls}>Ceremony Setting</label>
+                <DarkSelect capitalizeOptions className={inputCls} value={form.ceremonySetting} onChange={v => setForm(f => ({ ...f, ceremonySetting: v }))} options={CEREMONY_SETTINGS} />
+              </div>
+              <div>
+                <label className={labelCls}>{form.ceremonySetting === "outdoor" ? "Number of Chairs" : "Number of Pews (Church)"}</label>
+                <input type="number" className={inputCls} value={form.seatingCount} onChange={e => setForm(f => ({ ...f, seatingCount: e.target.value }))} />
+              </div>
+              <div>
+                <label className={labelCls}>Measurements of Venue</label>
+                <input className={inputCls} value={form.venueMeasurements} onChange={e => setForm(f => ({ ...f, venueMeasurements: e.target.value }))} placeholder="e.g. 40ft x 60ft" />
+              </div>
+              <div>
+                <label className={labelCls}>Measurements of Church</label>
+                <input className={inputCls} value={form.churchMeasurements} onChange={e => setForm(f => ({ ...f, churchMeasurements: e.target.value }))} placeholder="e.g. 30ft x 80ft" />
+              </div>
+              <div>
+                <label className={labelCls}>Bride's House Location</label>
+                <input className={inputCls} value={form.brideHouseLocation} onChange={e => setForm(f => ({ ...f, brideHouseLocation: e.target.value }))} placeholder="e.g. Achrafieh, Beirut" />
+              </div>
+              <div>
+                <label className={labelCls}>Groom's House Location</label>
+                <input className={inputCls} value={form.groomHouseLocation} onChange={e => setForm(f => ({ ...f, groomHouseLocation: e.target.value }))} placeholder="e.g. Jounieh" />
+              </div>
               <div className="sm:col-span-2">
                 <label className={labelCls}>Linked Lumivite Invitation Slug (optional)</label>
                 <input className={inputCls} value={form.linkedInvitationSlug} onChange={e => setForm(f => ({ ...f, linkedInvitationSlug: e.target.value }))} placeholder="e.g. khoury-haddad-2026" />
@@ -232,23 +281,45 @@ export default function VenuePortal() {
               </div>
             </div>
 
-            <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">Deposit (tracked manually — no online payment)</p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+            <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">Budget & Payments (tracked manually — no online payment)</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-3">
               <div>
-                <label className={labelCls}>Status</label>
-                <DarkSelect capitalizeOptions className={inputCls} value={form.deposit.status} onChange={v => setForm(f => ({ ...f, deposit: { ...f.deposit, status: v } }))} options={DEPOSIT_STATUSES} />
+                <label className={labelCls}>Real Cost ($) <span className="text-white/20 normal-case font-normal">(your actual cost)</span></label>
+                <input type="number" className={inputCls} value={form.budget.realCost} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, realCost: e.target.value } }))} />
               </div>
               <div>
-                <label className={labelCls}>Amount Paid ($)</label>
-                <input type="number" className={inputCls} value={form.deposit.amount} onChange={e => setForm(f => ({ ...f, deposit: { ...f.deposit, amount: e.target.value } }))} />
+                <label className={labelCls}>Cost Provided to Client ($)</label>
+                <input type="number" className={inputCls} value={form.budget.clientCost} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, clientCost: e.target.value } }))} />
               </div>
               <div>
-                <label className={labelCls}>Total Price ($)</label>
-                <input type="number" className={inputCls} value={form.deposit.totalPrice} onChange={e => setForm(f => ({ ...f, deposit: { ...f.deposit, totalPrice: e.target.value } }))} />
+                <label className={labelCls}>Payment Scheduled</label>
+                <input type="date" className={inputCls} value={form.budget.scheduledDate} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, scheduledDate: e.target.value } }))} />
               </div>
-              <div className="sm:col-span-3">
+            </div>
+
+            <div className="grid gap-2 mb-3">
+              {form.budget.payments.map((p, i) => (
+                <div key={p.id} className="rounded-lg p-2 grid grid-cols-2 sm:grid-cols-12 gap-2 items-center"
+                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                  <p className="text-white/40 text-xs sm:col-span-2">Payment {i + 1}</p>
+                  <input type="number" className={`${inputCls} sm:col-span-3`} placeholder="Amount ($)" value={p.amount} onChange={e => updatePayment(p.id, "amount", e.target.value)} />
+                  <input type="date" className={`${inputCls} sm:col-span-3`} value={p.date} onChange={e => updatePayment(p.id, "date", e.target.value)} />
+                  <input className={`${inputCls} sm:col-span-3`} placeholder="Note" value={p.note} onChange={e => updatePayment(p.id, "note", e.target.value)} />
+                  <button onClick={() => removePayment(p.id)} className="sm:col-span-1 text-white/30 hover:text-red-400 transition text-sm justify-self-end">✕</button>
+                </div>
+              ))}
+            </div>
+            <button onClick={addPayment} className="text-xs text-[#c9a96e] hover:underline mb-3">+ Add Payment</button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+              <div>
                 <label className={labelCls}>Note</label>
-                <input className={inputCls} value={form.deposit.note} onChange={e => setForm(f => ({ ...f, deposit: { ...f.deposit, note: e.target.value } }))} placeholder="e.g. Paid via bank transfer on Nov 10" />
+                <input className={inputCls} value={form.budget.note} onChange={e => setForm(f => ({ ...f, budget: { ...f.budget, note: e.target.value } }))} placeholder="e.g. Paid via bank transfer" />
+              </div>
+              <div className="flex items-end">
+                <p className="text-sm font-medium" style={{ color: remainingBalance(form.budget) <= 0 ? "#4ade80" : "#facc15" }}>
+                  Remaining Balance: ${remainingBalance(form.budget)}
+                </p>
               </div>
             </div>
 
