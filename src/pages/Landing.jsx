@@ -507,7 +507,7 @@ export default function Landing() {
           <div className="max-w-md mx-auto text-center rounded-2xl border border-[#c9a96e]/30 p-8"
             style={{ background: "rgba(201,169,110,0.06)" }}>
             <p className="text-[#c9a96e] text-xs font-semibold tracking-widest uppercase mb-2">Founding Partner Rate</p>
-            <p className="font-serif text-5xl font-light text-[#c9a96e] mb-1">$39<span className="text-lg text-white/40">/month</span></p>
+            <p className="font-serif text-5xl font-light text-[#c9a96e] mb-1">$50<span className="text-lg text-white/40">/month</span></p>
             <p className="text-white/30 text-xs mb-6">Limited-time price for our first venues &amp; planners — cancel anytime</p>
             <a href={`https://wa.me/96171444328?text=${encodeURIComponent("Hi! I'm a venue/wedding planner interested in the Lumivite Partner Portal")}`}
               target="_blank" rel="noopener noreferrer"
