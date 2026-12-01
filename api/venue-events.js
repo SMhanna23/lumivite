@@ -319,7 +319,11 @@ export default async function handler(req, res) {
       await eventRef.update({ attachments: FieldValue.arrayUnion(attachment) })
       return res.status(200).json({ attachment })
     } catch (e) {
-      return res.status(500).json({ error: "Upload failed" })
+      // Temporary: surface the real reason (this endpoint is authenticated —
+      // only the owner or this event's own venue can ever see it) since
+      // Storage has never been exercised in this project before and the
+      // failure mode is otherwise invisible without Vercel log access.
+      return res.status(500).json({ error: "Upload failed", detail: e?.message || String(e), code: e?.code || null })
     }
   }
 

@@ -206,10 +206,10 @@ export default function PartnerPortal() {
         loadAll()
       } else {
         const err = await res.json().catch(() => ({}))
-        alert(err.error || "Upload failed")
+        alert(`${err.error || "Upload failed"}${err.detail ? `\n\n${err.detail}` : ""}`)
       }
-    } catch (_) {
-      alert("Upload failed")
+    } catch (e) {
+      alert(`Upload failed\n\n${e?.message || e}`)
     }
     setAttachmentUploading(false)
   }
