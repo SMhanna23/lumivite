@@ -427,6 +427,10 @@ export default function PartnerPortal() {
                         🪑 Seating
                       </a>
                     )}
+                    <a href={`/event/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
+                      className="text-xs px-3 py-1.5 rounded-lg border border-[#c9a96e]/30 text-[#c9a96e] hover:bg-[#c9a96e]/10 transition whitespace-nowrap">
+                      🔗 Share with Client
+                    </a>
                     <a href={`/vendor/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
                       className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition whitespace-nowrap">
                       📋 Vendor Link

@@ -112,6 +112,33 @@ export default async function handler(req, res) {
       }
     }
 
+    // Public, client-facing: what the couple should see about their own
+    // event. Deliberately a hand-picked whitelist — never budget.realCost
+    // or budget.note (profit-sensitive), never vendor contact details (not
+    // the couple's business).
+    if (req.query?.public === "client") {
+      const { eventId } = req.query || {}
+      if (!eventId || !ID_RE.test(eventId)) return res.status(400).json({ error: "Invalid eventId" })
+      try {
+        const db = getFirestore()
+        const snap = await db.collection("venues").doc(venueId).collection("events").doc(eventId).get()
+        if (!snap.exists) return res.status(404).json({ error: "Event not found" })
+        const d = snap.data()
+        const paid = (d.budget?.payments || []).reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+        return res.status(200).json({
+          eventName: d.eventName, date: d.date, startTime: d.startTime, endTime: d.endTime,
+          hallName: d.hallName, status: d.status, timeline: d.timeline || [],
+          budget: {
+            clientCost: d.budget?.clientCost || 0,
+            scheduledDate: d.budget?.scheduledDate || "",
+            remaining: Math.max(0, (Number(d.budget?.clientCost) || 0) - paid),
+          },
+        })
+      } catch (e) {
+        return res.status(500).json({ error: "Lookup failed" })
+      }
+    }
+
     if (!(await requireVenue(req, venueId))) return res.status(401).json({ error: "Unauthorized" })
 
     try {

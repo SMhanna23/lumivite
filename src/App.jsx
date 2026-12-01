@@ -22,6 +22,7 @@ import MyOrder from "./pages/MyOrder"
 import PartnerLogin from "./pages/PartnerLogin"
 import PartnerPortal from "./pages/PartnerPortal"
 import VendorLink from "./pages/VendorLink"
+import EventShareLink from "./pages/EventShareLink"
 import NotFound from "./pages/NotFound"
 import PixelPageView from "./components/PixelPageView"
 import { useAuthRole } from "./hooks/useAuthRole"
@@ -102,6 +103,7 @@ export default function App() {
         <Route path="/seat/:slug" element={<SeatFinder />} />
         <Route path="/seating/:slug" element={<SeatingLink />} />
         <Route path="/vendor/:venueId/:eventId" element={<VendorLink />} />
+        <Route path="/event/:venueId/:eventId" element={<EventShareLink />} />
         <Route path="/admin/login" element={user && role !== "venue" ? <Navigate to="/admin" /> : <Login />} />
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
         <Route path="/partner/login" element={user && role === "venue" && active ? <Navigate to="/partner" /> : <PartnerLogin />} />
