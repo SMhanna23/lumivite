@@ -8,6 +8,9 @@ import { GainByEventChart, RevenueVsCostChart } from "../components/FinanceChart
 import DayOfSheet from "../components/DayOfSheet"
 import CalendarGrid from "../components/CalendarGrid"
 
+// Flip to true once Firebase Storage is activated (Blaze plan) on the console.
+const ATTACHMENTS_ENABLED = false
+
 const EVENT_TYPES = ["wedding", "corporate", "other"]
 const STATUSES = ["inquiry", "tentative", "confirmed", "cancelled", "completed"]
 const VENDOR_ROLES = ["caterer", "dj", "florist", "photographer", "rental_cars", "zaffa", "wedding_cake", "church", "venue", "fireworks", "hostess", "sound_lighting", "tables_chairs", "other"]
@@ -672,7 +675,7 @@ export default function PartnerPortal() {
                   </div>
                 )}
 
-                {editingId !== "new" && (
+                {editingId !== "new" && ATTACHMENTS_ENABLED && (
                   <div className="mb-5">
                     <div className="flex items-center justify-between mb-3">
                       <p className="text-[#c9a96e] text-xs uppercase tracking-widest">📎 Attachments</p>
@@ -698,6 +701,12 @@ export default function PartnerPortal() {
                         ))}
                       </div>
                     )}
+                  </div>
+                )}
+                {editingId !== "new" && !ATTACHMENTS_ENABLED && (
+                  <div className="mb-5">
+                    <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-2">📎 Attachments</p>
+                    <p className="text-white/30 text-sm">File attachments are launching soon.</p>
                   </div>
                 )}
 
