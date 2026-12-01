@@ -29,7 +29,7 @@ function tableFill(table, guests) {
   return guests.filter(g => g.tableId === table.id).reduce((sum, g) => sum + (g.persons || 1), 0)
 }
 
-export default function SeatingEditor({ docId, initialSeating, onSave, onClose, title = "🪑 Seating Arrangement", allowRsvpSync = true, seatUrl }) {
+export default function SeatingEditor({ docId, initialSeating, onSave, onClose, title = "🪑 Seating Arrangement", allowRsvpSync = true, seatUrl, checkInUrl }) {
   const [seating, setSeating] = useState(initialSeating)
   const [search, setSearch] = useState("")
   const [hoverTableId, setHoverTableId] = useState(null)
@@ -200,6 +200,14 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
     a.click()
   }
 
+  const downloadCheckInQr = async () => {
+    const dataUrl = await QRCode.toDataURL(checkInUrl, { width: 600, margin: 2, color: { dark: "#0c0b09", light: "#ffffff" } })
+    const a = document.createElement("a")
+    a.href = dataUrl
+    a.download = `checkin-qr-${docId}.png`
+    a.click()
+  }
+
   // ── CSV export ──────────────────────────────────────────────────────────
   const exportCsv = () => {
     const rows = [["Table", "Guest", "Persons", "Side"]]
@@ -271,6 +279,11 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
         <button onClick={downloadQr} className="text-xs px-3 py-1.5 rounded-full font-medium transition text-white/50 border border-white/10 hover:border-white/20">
           📱 Download QR
         </button>
+        {checkInUrl && (
+          <button onClick={downloadCheckInQr} className="text-xs px-3 py-1.5 rounded-full font-medium transition text-white/50 border border-white/10 hover:border-white/20">
+            🚪 Download Check-In QR
+          </button>
+        )}
         <button onClick={exportCsv} className="text-xs px-3 py-1.5 rounded-full font-medium transition text-white/50 border border-white/10 hover:border-white/20">
           ⬇ Export CSV
         </button>

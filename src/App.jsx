@@ -25,6 +25,8 @@ import VendorLink from "./pages/VendorLink"
 import EventShareLink from "./pages/EventShareLink"
 import VenueSeatingLink from "./pages/VenueSeatingLink"
 import VenueSeatFinder from "./pages/VenueSeatFinder"
+import CheckIn from "./pages/CheckIn"
+import VenueCheckIn from "./pages/VenueCheckIn"
 import NotFound from "./pages/NotFound"
 import PixelPageView from "./components/PixelPageView"
 import { useAuthRole } from "./hooks/useAuthRole"
@@ -108,6 +110,8 @@ export default function App() {
         <Route path="/event/:venueId/:eventId" element={<EventShareLink />} />
         <Route path="/venue-seating/:venueId/:eventId" element={<VenueSeatingLink />} />
         <Route path="/venue-seat/:venueId/:eventId" element={<VenueSeatFinder />} />
+        <Route path="/check-in/:slug" element={<CheckIn />} />
+        <Route path="/venue-check-in/:venueId/:eventId" element={<VenueCheckIn />} />
         <Route path="/admin/login" element={user && role !== "venue" ? <Navigate to="/admin" /> : <Login />} />
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
         <Route path="/partner/login" element={user && role === "venue" && active ? <Navigate to="/partner" /> : <PartnerLogin />} />

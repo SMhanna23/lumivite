@@ -50,6 +50,8 @@ function sanitizeSeating(input) {
     tableId: g?.tableId ? cleanStr(g.tableId, 40) : null,
     source: g?.source === "rsvp" ? "rsvp" : "manual",
     rsvpId: g?.rsvpId ? cleanStr(g.rsvpId, 60) : null,
+    checkedIn: !!g?.checkedIn,
+    checkedInAt: g?.checkedIn && typeof g?.checkedInAt === "string" ? cleanStr(g.checkedInAt, 40) : null,
   })).filter(g => g.id && g.name) : []
 
   return { enabled: !!input.enabled, tables, elements, guests }
@@ -59,6 +61,38 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST")
     return res.status(405).json({ error: "Method not allowed" })
+  }
+
+  // Narrow, transactional toggle for door check-in — never a full-seating
+  // overwrite. A coordinator's editor and a door-staff phone can both be
+  // open at once; two full-object POSTs racing would silently clobber each
+  // other, so this reads the doc fresh inside the transaction and flips
+  // exactly one guest.
+  if (req.query?.action === "toggle-checkin") {
+    const { slug, guestId } = req.body || {}
+    if (!slug || !/^[a-zA-Z0-9_-]{1,100}$/.test(slug)) return res.status(400).json({ error: "Invalid slug" })
+    if (!guestId || typeof guestId !== "string") return res.status(400).json({ error: "Invalid guestId" })
+    try {
+      const db = getFirestore()
+      const ref = db.collection("invitations").doc(slug)
+      const checkedIn = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref)
+        if (!snap.exists) throw new Error("not-found")
+        const guests = Array.isArray(snap.data().seating?.guests) ? snap.data().seating.guests : []
+        let next = null
+        const updated = guests.map(g => {
+          if (g.id !== guestId) return g
+          next = !g.checkedIn
+          return { ...g, checkedIn: next, checkedInAt: next ? new Date().toISOString() : null }
+        })
+        tx.update(ref, { "seating.guests": updated, updatedAt: new Date() })
+        return next
+      })
+      return res.status(200).json({ success: true, checkedIn })
+    } catch (e) {
+      if (e.message === "not-found") return res.status(404).json({ error: "Not found" })
+      return res.status(500).json({ error: "Toggle failed" })
+    }
   }
 
   const { slug, seating } = req.body || {}

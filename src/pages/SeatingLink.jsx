@@ -64,6 +64,7 @@ export default function SeatingLink() {
         initialSeating={seating}
         onSave={onSave}
         title="🪑 Seating Arrangement"
+        checkInUrl={`https://www.lumivite.net/check-in/${slug}`}
       />
     </div>
   )

@@ -64,6 +64,7 @@ export default function VenueSeatingLink() {
         title="🪑 Seating Arrangement"
         allowRsvpSync={false}
         seatUrl={`https://www.lumivite.net/venue-seat/${venueId}/${eventId}`}
+        checkInUrl={`https://www.lumivite.net/venue-check-in/${venueId}/${eventId}`}
       />
     </div>
   )
