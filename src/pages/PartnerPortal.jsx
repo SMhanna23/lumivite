@@ -5,6 +5,8 @@ import { useAuthRole } from "../hooks/useAuthRole"
 import DarkSelect from "../components/DarkSelect"
 import Reminders from "../components/Reminders"
 import { GainByEventChart, RevenueVsCostChart } from "../components/FinanceCharts"
+import DayOfSheet from "../components/DayOfSheet"
+import CalendarGrid from "../components/CalendarGrid"
 
 const EVENT_TYPES = ["wedding", "corporate", "other"]
 const STATUSES = ["inquiry", "tentative", "confirmed", "cancelled", "completed"]
@@ -83,6 +85,9 @@ export default function PartnerPortal() {
   const [saving, setSaving] = useState(false)
   const [customRoleIds, setCustomRoleIds] = useState(new Set())
 
+  const [dayOfSheetEvent, setDayOfSheetEvent] = useState(null)
+  const [dashboardView, setDashboardView] = useState("agenda") // agenda | calendar
+
   const [editingAppointmentId, setEditingAppointmentId] = useState(null)
   const [appointmentForm, setAppointmentForm] = useState(emptyAppointmentForm())
   const [savingAppointment, setSavingAppointment] = useState(false)
@@ -153,6 +158,18 @@ export default function PartnerPortal() {
       if (res.ok) { setEditingId(null); loadAll() }
     } catch (_) {}
     setSaving(false)
+  }
+
+  const exportMyData = () => {
+    const rows = [["Type", "Name/Title", "Date", "Time", "Hall/Location", "Status", "Client Cost", "Client Name"]]
+    for (const e of events) rows.push(["Event", e.eventName, e.date, e.startTime, e.hallName, e.status, e.budget?.clientCost || "", ""])
+    for (const a of appointments) rows.push(["Appointment", a.title, a.date, a.startTime, a.location, a.status, "", a.clientName || ""])
+    const csv = rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n")
+    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" })
+    const a = document.createElement("a")
+    a.href = URL.createObjectURL(blob)
+    a.download = `${(venueName || "my-data").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-export-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
   }
 
   const remove = async (eventId) => {
@@ -231,8 +248,17 @@ export default function PartnerPortal() {
     })),
   ].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 10)
 
+  const leadAppointments = appointments.filter(a => !a.linkedEventId)
+
   const inputCls = "w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#c9a96e] transition"
   const labelCls = "block text-white/40 text-xs uppercase tracking-wider mb-1"
+
+  // Warning only, never a hard block — venues sometimes deliberately
+  // double-book a hall for back-to-back setup/teardown.
+  const doubleBooking = form.hallName.trim() && form.date
+    ? events.find(e => e.id !== editingId && e.status !== "cancelled" && e.date === form.date
+        && e.hallName.trim().toLowerCase() === form.hallName.trim().toLowerCase())
+    : null
 
   if (accountState === "paused" || accountState === "deleted") {
     return (
@@ -264,7 +290,10 @@ export default function PartnerPortal() {
           <p className="text-[#c9a96e] tracking-[0.3em] text-xs uppercase">Lumivite Event Partner Portal</p>
           <h1 className="font-serif text-2xl font-light">{venueName || "..."}</h1>
         </div>
-        <button onClick={() => signOut(getAuth())} className="text-white/40 text-sm hover:text-white transition">Sign out</button>
+        <div className="flex items-center gap-4">
+          <button onClick={exportMyData} className="text-white/40 text-sm hover:text-white transition">⬇ Export My Data</button>
+          <button onClick={() => signOut(getAuth())} className="text-white/40 text-sm hover:text-white transition">Sign out</button>
+        </div>
       </div>
 
       <div className="max-w-5xl mx-auto px-6 py-8">
@@ -274,6 +303,7 @@ export default function PartnerPortal() {
             { id: "events", label: `Events (${events.length})`, icon: "🎉" },
             { id: "appointments", label: `Appointments (${appointments.length})`, icon: "🗓️" },
             { id: "finance", label: "Finance", icon: "💰" },
+            { id: "clients", label: "Clients", icon: "👥" },
           ].map(t => (
             <button key={t.id} onClick={() => switchTab(t.id)}
               className="px-5 py-2.5 rounded-xl text-sm font-medium transition"
@@ -305,8 +335,22 @@ export default function PartnerPortal() {
               ))}
             </div>
 
-            <h2 className="text-lg text-white/70 mb-4">What's Coming Up</h2>
-            {agenda.length === 0 ? (
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg text-white/70">{dashboardView === "agenda" ? "What's Coming Up" : "Calendar"}</h2>
+              <div className="flex gap-1">
+                {[{ id: "agenda", label: "📋 Agenda" }, { id: "calendar", label: "📅 Calendar" }].map(v => (
+                  <button key={v.id} onClick={() => setDashboardView(v.id)}
+                    className="text-xs px-3 py-1.5 rounded-lg transition"
+                    style={{ background: dashboardView === v.id ? "#c9a96e" : "rgba(255,255,255,0.05)", color: dashboardView === v.id ? "black" : "rgba(255,255,255,0.5)" }}>
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {dashboardView === "calendar" ? (
+              <CalendarGrid events={events} appointments={appointments} onSelectTab={switchTab} />
+            ) : agenda.length === 0 ? (
               <p className="text-white/30 text-sm">Nothing scheduled yet. Add an event or appointment to see it here.</p>
             ) : (
               <div className="grid gap-2">
@@ -328,7 +372,7 @@ export default function PartnerPortal() {
             )}
 
             <div className="mt-8">
-              <Reminders user={user} venueId={venueId} />
+              <Reminders user={user} venueId={venueId} events={events} />
             </div>
           </motion.div>
         )}
@@ -387,6 +431,10 @@ export default function PartnerPortal() {
                       className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition whitespace-nowrap">
                       📋 Vendor Link
                     </a>
+                    <button onClick={() => setDayOfSheetEvent(ev)}
+                      className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition whitespace-nowrap">
+                      🖨️ Day-Of Sheet
+                    </button>
                     <button onClick={() => startEdit(ev)}
                       className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition">
                       Edit
@@ -561,6 +609,19 @@ export default function PartnerPortal() {
                     </div>
                   ))}
                 </div>
+
+                {editingId !== "new" && (
+                  <div className="mb-5">
+                    <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">Checklist for this Event</p>
+                    <Reminders user={user} venueId={venueId} filterEventId={editingId} compact />
+                  </div>
+                )}
+
+                {doubleBooking && (
+                  <p className="text-xs text-center mb-3 px-3 py-2 rounded-lg" style={{ background: "rgba(250,204,21,0.1)", color: "#facc15" }}>
+                    ⚠️ "{form.hallName}" is already booked on {form.date} for "{doubleBooking.eventName}"
+                  </p>
+                )}
 
                 <button onClick={save} disabled={saving || !form.eventName}
                   className="w-full py-3 bg-[#c9a96e] text-black font-semibold rounded-lg hover:bg-[#b8965d] transition disabled:opacity-50">
@@ -743,7 +804,63 @@ export default function PartnerPortal() {
             </div>
           </motion.div>
         )}
+
+        {/* ══════════════════ CLIENTS TAB ══════════════════ */}
+        {!loading && tab === "clients" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <h2 className="text-lg text-white/70 mb-4">Clients</h2>
+            {events.length === 0 && leadAppointments.length === 0 ? (
+              <p className="text-white/30 text-sm">No clients yet — add an event or appointment to see them here.</p>
+            ) : (
+              <div className="grid gap-3 mb-8">
+                {events.map(ev => {
+                  const linkedAppts = appointments.filter(a => a.linkedEventId === ev.id)
+                  return (
+                    <div key={ev.id} className="rounded-xl p-4"
+                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <p className="text-white font-medium">{ev.eventName}</p>
+                        <span className="text-xs px-2 py-0.5 rounded-full capitalize" style={{ background: `${STATUS_COLOR[ev.status]}22`, color: STATUS_COLOR[ev.status] }}>
+                          {ev.status}
+                        </span>
+                      </div>
+                      <p className="text-white/40 text-sm">{ev.date || "No date"} {ev.hallName ? `· ${ev.hallName}` : ""}</p>
+                      {linkedAppts.length > 0 && (
+                        <div className="mt-3 pl-3 border-l-2 border-white/10 grid gap-1.5">
+                          {linkedAppts.map(a => (
+                            <p key={a.id} className="text-white/50 text-xs">
+                              🗓️ {a.title} — {a.date} {a.status === "completed" ? "(done)" : a.status === "cancelled" ? "(cancelled)" : ""}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {leadAppointments.length > 0 && (
+              <>
+                <h2 className="text-lg text-white/70 mb-4">Leads <span className="text-white/30 text-sm font-normal">(appointments not yet tied to a booked event)</span></h2>
+                <div className="grid gap-3">
+                  {leadAppointments.map(a => (
+                    <div key={a.id} className="rounded-xl p-4"
+                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      <p className="text-white font-medium">{a.clientName || a.title}</p>
+                      <p className="text-white/40 text-sm mt-0.5">
+                        {a.title} · {a.date || "No date"} {a.clientPhone ? `· ${a.clientPhone}` : ""} {a.clientEmail ? `· ${a.clientEmail}` : ""}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </motion.div>
+        )}
       </div>
+
+      {dayOfSheetEvent && <DayOfSheet event={dayOfSheetEvent} onClose={() => setDayOfSheetEvent(null)} />}
     </div>
   )
 }

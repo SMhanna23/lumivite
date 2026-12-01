@@ -1,13 +1,21 @@
 import { useState, useEffect } from "react"
+import DarkSelect from "./DarkSelect"
 
-// Self-contained Dashboard widget — owns its own fetch/add/toggle/delete so
-// PartnerPortal.jsx doesn't have to carry reminder state. In-app checklist
-// only, no email/SMS/push — that's out of scope for this project.
-export default function Reminders({ user, venueId }) {
+// Self-contained widget — owns its own fetch/add/toggle/delete so callers
+// don't have to carry reminder state. In-app checklist only, no email/SMS/
+// push — that's out of scope for this project.
+//
+// Used two ways: as the global Dashboard widget (no `filterEventId`, shows
+// every reminder, offers an optional "Link to event" dropdown when `events`
+// is passed), and embedded inside one event's edit form (`filterEventId`
+// set — only shows/creates reminders linked to that event, `compact` for
+// lighter styling in that smaller space).
+export default function Reminders({ user, venueId, events, filterEventId, compact }) {
   const [reminders, setReminders] = useState([])
   const [loading, setLoading] = useState(true)
   const [title, setTitle] = useState("")
   const [dueDate, setDueDate] = useState("")
+  const [linkedEventId, setLinkedEventId] = useState("")
   const [adding, setAdding] = useState(false)
 
   const authHeader = async () => {
@@ -33,10 +41,11 @@ export default function Reminders({ user, venueId }) {
     setAdding(true)
     try {
       const headers = { ...(await authHeader()), "Content-Type": "application/json" }
+      const body = { title, dueDate, done: false, linkedEventId: filterEventId || linkedEventId || null }
       const res = await fetch(`/api/venue-appointments?venueId=${venueId}&resource=reminders`, {
-        method: "PUT", headers, body: JSON.stringify({ title, dueDate, done: false }),
+        method: "PUT", headers, body: JSON.stringify(body),
       })
-      if (res.ok) { setTitle(""); setDueDate(""); load() }
+      if (res.ok) { setTitle(""); setDueDate(""); setLinkedEventId(""); load() }
     } catch (_) {}
     setAdding(false)
   }
@@ -60,16 +69,22 @@ export default function Reminders({ user, venueId }) {
   }
 
   const todayStr = new Date().toISOString().slice(0, 10)
+  const visible = filterEventId ? reminders.filter(r => r.linkedEventId === filterEventId) : reminders
   const inputCls = "bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#c9a96e] transition"
 
   return (
-    <div className="bg-white/3 border border-white/8 rounded-2xl p-5">
-      <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">📌 Reminders</p>
+    <div className={compact ? "" : "bg-white/3 border border-white/8 rounded-2xl p-5"}>
+      {!compact && <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">📌 Reminders</p>}
 
-      <div className="flex flex-col sm:flex-row gap-2 mb-4">
-        <input className={`${inputCls} flex-1`} placeholder="e.g. Call florist about centerpieces"
+      <div className="flex flex-col sm:flex-row gap-2 mb-3">
+        <input className={`${inputCls} flex-1`} placeholder={filterEventId ? "e.g. Confirm florist" : "e.g. Call florist about centerpieces"}
           value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} />
         <input type="date" className={inputCls} value={dueDate} onChange={e => setDueDate(e.target.value)} />
+        {!filterEventId && events?.length > 0 && (
+          <DarkSelect className={`${inputCls} sm:w-48`} value={linkedEventId} onChange={setLinkedEventId}
+            placeholder="— No event —"
+            options={[{ value: "", label: "— No event —" }, ...events.map(e => ({ value: e.id, label: e.eventName }))]} />
+        )}
         <button onClick={add} disabled={adding || !title.trim()}
           className="text-sm px-4 py-2 rounded-lg bg-[#c9a96e] text-black font-medium hover:bg-[#b8965d] transition disabled:opacity-50 whitespace-nowrap">
           + Add
@@ -78,11 +93,11 @@ export default function Reminders({ user, venueId }) {
 
       {loading ? (
         <p className="text-white/30 text-sm">Loading...</p>
-      ) : reminders.length === 0 ? (
-        <p className="text-white/30 text-sm">Nothing on your list yet.</p>
+      ) : visible.length === 0 ? (
+        <p className="text-white/30 text-sm">Nothing on {filterEventId ? "this event's" : "your"} list yet.</p>
       ) : (
         <div className="grid gap-1.5">
-          {reminders.map(r => {
+          {visible.map(r => {
             const overdue = r.dueDate && r.dueDate < todayStr && !r.done
             return (
               <div key={r.id} className="flex items-center gap-3 py-1.5 px-2 rounded-lg hover:bg-white/5 transition">
