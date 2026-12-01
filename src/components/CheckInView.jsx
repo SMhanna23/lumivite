@@ -25,6 +25,8 @@ export default function CheckInView({ fetchSeating, toggleGuest }) {
   useEffect(() => { load() }, [])
 
   const guests = data?.guests || []
+  const tables = data?.tables || []
+  const tableById = useMemo(() => Object.fromEntries(tables.map(t => [t.id, t])), [tables])
   const arrived = guests.filter(g => g.checkedIn).length
 
   const matches = useMemo(() => {
@@ -64,16 +66,24 @@ export default function CheckInView({ fetchSeating, toggleGuest }) {
         <input autoFocus value={queryText} onChange={e => setQueryText(e.target.value)} placeholder="Search guest name..."
           className="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-4 text-white placeholder-white/25 text-base focus:outline-none focus:border-[#c9a96e] transition mb-4" />
         <div className="grid gap-2">
-          {matches.map(g => (
-            <button key={g.id} onClick={() => onToggle(g)}
-              className="w-full flex items-center justify-between px-5 py-3.5 rounded-xl text-left transition"
-              style={{ background: g.checkedIn ? "rgba(74,222,128,0.1)" : "rgba(255,255,255,0.03)", border: `1px solid ${g.checkedIn ? "rgba(74,222,128,0.3)" : "rgba(255,255,255,0.08)"}` }}>
-              <span className="text-white text-sm">{g.name} {g.persons > 1 ? `(${g.persons})` : ""}</span>
-              <span className="text-xs flex-shrink-0 ml-3" style={{ color: g.checkedIn ? "#4ade80" : "rgba(255,255,255,0.3)" }}>
-                {g.checkedIn ? "✓ Arrived" : "Tap to check in"}
-              </span>
-            </button>
-          ))}
+          {matches.map(g => {
+            const table = tableById[g.tableId]
+            return (
+              <button key={g.id} onClick={() => onToggle(g)}
+                className="w-full flex items-center justify-between px-5 py-3.5 rounded-xl text-left transition"
+                style={{ background: g.checkedIn ? "rgba(74,222,128,0.1)" : "rgba(255,255,255,0.03)", border: `1px solid ${g.checkedIn ? "rgba(74,222,128,0.3)" : "rgba(255,255,255,0.08)"}` }}>
+                <span className="flex flex-col">
+                  <span className="text-white text-sm">{g.name} {g.persons > 1 ? `(${g.persons})` : ""}</span>
+                  <span className="text-xs mt-0.5" style={{ color: table ? "#c9a96e" : "rgba(255,255,255,0.25)" }}>
+                    {table ? `🪑 ${table.label}` : "No table assigned"}
+                  </span>
+                </span>
+                <span className="text-xs flex-shrink-0 ml-3" style={{ color: g.checkedIn ? "#4ade80" : "rgba(255,255,255,0.3)" }}>
+                  {g.checkedIn ? "✓ Arrived" : "Tap to check in"}
+                </span>
+              </button>
+            )
+          })}
           {matches.length === 0 && <p className="text-white/30 text-sm text-center py-6">No guests found.</p>}
         </div>
       </div>
