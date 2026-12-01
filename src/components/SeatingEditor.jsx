@@ -10,16 +10,17 @@ const SIDE_LABEL = { groom: "Groom", bride: "Bride", mixed: "Either" }
 const SIDE_CYCLE = { groom: "bride", bride: "mixed", mixed: "groom" }
 
 export const ELEMENT_TYPES = {
-  dancefloor: { icon: "🪩", label: "Dance Floor", color: "#c084fc", w: 170, h: 170 },
-  dj:         { icon: "🎧", label: "DJ Booth",    color: "#a78bfa", w: 120, h: 90 },
-  bar:        { icon: "🍸", label: "Bar",         color: "#fbbf24", w: 150, h: 80 },
-  stage:      { icon: "🎤", label: "Stage",       color: "#f87171", w: 190, h: 90 },
-  cake:       { icon: "🎂", label: "Cake Table",  color: "#f472b6", w: 100, h: 80 },
-  gifts:      { icon: "🎁", label: "Gift Table",  color: GOLD,      w: 100, h: 80 },
-  buffet:     { icon: "🍽️", label: "Buffet",      color: "#fb923c", w: 170, h: 80 },
-  photobooth: { icon: "📸", label: "Photo Booth", color: "#60a5fa", w: 110, h: 100 },
-  entrance:   { icon: "🚪", label: "Entrance",    color: "#4ade80", w: 100, h: 60 },
-  restroom:   { icon: "🚻", label: "Restrooms",   color: "#94a3b8", w: 90, h: 60 },
+  dancefloor:      { icon: "🪩", label: "Dance Floor",       color: "#c084fc", w: 170, h: 170 },
+  dancefloor_round:{ icon: "🪩", label: "Round Dance Floor", color: "#c084fc", w: 170, h: 170, round: true },
+  dj:              { icon: "🎧", label: "DJ Booth",          color: "#a78bfa", w: 120, h: 90 },
+  bar:             { icon: "🍸", label: "Bar",                color: "#fbbf24", w: 150, h: 80 },
+  stage:           { icon: "🎤", label: "Stage",              color: "#f87171", w: 190, h: 90 },
+  cake:            { icon: "🎂", label: "Cake Table",         color: "#f472b6", w: 100, h: 80 },
+  gifts:           { icon: "🎁", label: "Gift Table",         color: GOLD,      w: 100, h: 80 },
+  buffet:          { icon: "🍽️", label: "Buffet",             color: "#fb923c", w: 170, h: 80 },
+  photobooth:      { icon: "📸", label: "Photo Booth",        color: "#60a5fa", w: 110, h: 100 },
+  entrance:        { icon: "🚪", label: "Entrance",           color: "#4ade80", w: 100, h: 60 },
+  restroom:        { icon: "🚻", label: "Restrooms",          color: "#94a3b8", w: 90, h: 60 },
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10)
@@ -29,11 +30,71 @@ function tableFill(table, guests) {
   return guests.filter(g => g.tableId === table.id).reduce((sum, g) => sum + (g.persons || 1), 0)
 }
 
+// ── Table shape geometry ─────────────────────────────────────────────────
+const SEAT = 26
+const RING = 14
+const OUTER_PAD = RING + SEAT / 2 + 6
+
+function tableDims(table) {
+  const cap = Math.max(1, table.capacity || 1)
+  if (table.shape === "rectangle") {
+    return { w: Math.min(420, Math.max(200, 90 + cap * 14)), h: 90 }
+  }
+  if (table.shape === "square") {
+    const s = Math.min(230, Math.max(130, 100 + cap * 7))
+    return { w: s, h: s }
+  }
+  const d = Math.min(220, Math.max(130, 110 + cap * 6)) // round (default)
+  return { w: d, h: d }
+}
+
+function pointOnRectPerimeter(dist, w, h) {
+  let d = dist
+  if (d <= w) return { x: d, y: -RING }
+  d -= w
+  if (d <= h) return { x: w + RING, y: d }
+  d -= h
+  if (d <= w) return { x: w - d, y: h + RING }
+  d -= w
+  return { x: -RING, y: h - d }
+}
+
+// Seat center positions relative to the shape's own (0,0)-(w,h) box.
+// slotCount can exceed table.capacity (an overbooked table) so every assigned guest still gets a visible seat.
+function seatLocalPositions(table, dims, slotCount) {
+  const { w, h } = dims
+  const cap = Math.max(0, slotCount)
+  const pts = []
+  if (cap === 0) return pts
+  if (table.shape === "rectangle") {
+    const topN = Math.ceil(cap / 2), botN = cap - topN
+    const row = (n, y) => { for (let i = 0; i < n; i++) pts.push({ x: (w / (n + 1)) * (i + 1), y }) }
+    row(topN, -RING)
+    row(botN, h + RING)
+    return pts
+  }
+  if (table.shape === "square") {
+    const perim = 2 * (w + h)
+    for (let i = 0; i < cap; i++) pts.push(pointOnRectPerimeter((i / cap) * perim, w, h))
+    return pts
+  }
+  // round (default)
+  const r = w / 2 + RING
+  const cx = w / 2, cy = h / 2
+  for (let i = 0; i < cap; i++) {
+    const a = (i / cap) * Math.PI * 2 - Math.PI / 2
+    pts.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) })
+  }
+  return pts
+}
+
 export default function SeatingEditor({ docId, initialSeating, onSave, onClose, title = "🪑 Seating Arrangement", allowRsvpSync = true, seatUrl, checkInUrl }) {
   const [seating, setSeating] = useState(initialSeating)
   const [search, setSearch] = useState("")
   const [hoverTableId, setHoverTableId] = useState(null)
+  const [highlightTableId, setHighlightTableId] = useState(null)
   const [editingTableId, setEditingTableId] = useState(null)
+  const [editingGuestId, setEditingGuestId] = useState(null)
   const [addingGuest, setAddingGuest] = useState(false)
   const [newGuest, setNewGuest] = useState({ name: "", persons: 1, side: "mixed" })
   const [syncing, setSyncing] = useState(false)
@@ -42,9 +103,17 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
   const [fullscreen, setFullscreen] = useState(false)
   const [showElementPicker, setShowElementPicker] = useState(false)
   const [editingElementId, setEditingElementId] = useState(null)
+  const [showNames, setShowNames] = useState(false)
+  const [zoom, setZoom] = useState(1)
 
   const floorRef = useRef(null)
   const tableRefs = useRef({})
+
+  // ── Undo / Redo history ──────────────────────────────────────────────────
+  const historyRef = useRef([initialSeating])
+  const histIndexRef = useRef(0)
+  const isRestoring = useRef(false)
+  const [, forceHistTick] = useState(0)
 
   useEffect(() => {
     if (!fullscreen) return
@@ -55,19 +124,49 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
 
   const persist = useCallback((next) => {
     setSeating(next)
+    if (!isRestoring.current) {
+      const h = historyRef.current.slice(0, histIndexRef.current + 1)
+      h.push(next)
+      if (h.length > 50) h.shift()
+      historyRef.current = h
+      histIndexRef.current = h.length - 1
+      forceHistTick(t => t + 1)
+    }
     Promise.resolve(onSave(next)).catch(() => { /* silent — next edit will retry on next persist call */ })
   }, [onSave])
+
+  const undo = () => {
+    if (histIndexRef.current <= 0) return
+    histIndexRef.current -= 1
+    isRestoring.current = true
+    persist(historyRef.current[histIndexRef.current])
+    isRestoring.current = false
+    forceHistTick(t => t + 1)
+  }
+  const redo = () => {
+    if (histIndexRef.current >= historyRef.current.length - 1) return
+    histIndexRef.current += 1
+    isRestoring.current = true
+    persist(historyRef.current[histIndexRef.current])
+    isRestoring.current = false
+    forceHistTick(t => t + 1)
+  }
+  const canUndo = histIndexRef.current > 0
+  const canRedo = histIndexRef.current < historyRef.current.length - 1
 
   const unassigned = seating.guests.filter(g => !g.tableId)
   const filteredUnassigned = search.trim()
     ? unassigned.filter(g => g.name.toLowerCase().includes(search.trim().toLowerCase()))
     : unassigned
+  const seatedMatches = search.trim().length >= 2
+    ? seating.guests.filter(g => g.tableId && g.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 5)
+    : []
 
   // ── Table CRUD ──────────────────────────────────────────────────────────
-  const addTable = () => {
+  const addTable = (shape = "round") => {
     const n = seating.tables.length
     const col = n % 4, row = Math.floor(n / 4)
-    const table = { id: uid(), label: `Table ${n + 1}`, capacity: 10, shape: "round", side: "mixed", x: 40 + col * 190, y: 40 + row * 190 }
+    const table = { id: uid(), label: `Table ${n + 1}`, capacity: 10, shape, side: "mixed", x: 40 + col * 260, y: 40 + row * 260 }
     persist({ ...seating, tables: [...seating.tables, table] })
   }
   const updateTable = (id, patch) => {
@@ -190,6 +289,38 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
     setArranging(false)
   }
 
+  // ── Zoom / Fit All ──────────────────────────────────────────────────────
+  const BASE_W = fullscreen ? 2200 : 1200
+  const BASE_H = fullscreen ? 1400 : 900
+  const zoomIn = () => setZoom(z => Math.min(2, +(z + 0.1).toFixed(2)))
+  const zoomOut = () => setZoom(z => Math.max(0.4, +(z - 0.1).toFixed(2)))
+  const fitAll = () => {
+    if (seating.tables.length === 0 && seating.elements.length === 0) { setZoom(1); return }
+    const rightsT = seating.tables.map(t => t.x + tableDims(t).w + OUTER_PAD * 2)
+    const bottomsT = seating.tables.map(t => t.y + tableDims(t).h + OUTER_PAD * 2)
+    const rightsE = seating.elements.map(e => e.x + (ELEMENT_TYPES[e.type]?.w || 150))
+    const bottomsE = seating.elements.map(e => e.y + (ELEMENT_TYPES[e.type]?.h || 150))
+    const maxX = Math.max(0, ...rightsT, ...rightsE)
+    const maxY = Math.max(0, ...bottomsT, ...bottomsE)
+    const viewW = floorRef.current?.clientWidth || BASE_W
+    const viewH = floorRef.current?.clientHeight || BASE_H
+    const z = Math.max(0.4, Math.min(2, Math.min(viewW / (maxX + 40), viewH / (maxY + 40))))
+    setZoom(+z.toFixed(2))
+    requestAnimationFrame(() => floorRef.current?.scrollTo({ left: 0, top: 0, behavior: "smooth" }))
+  }
+
+  // ── Find a seated guest ──────────────────────────────────────────────────
+  const goToTable = (tableId) => {
+    const t = seating.tables.find(x => x.id === tableId)
+    if (!t || !floorRef.current) return
+    setHighlightTableId(tableId)
+    const dims = tableDims(t)
+    const left = Math.max(0, (t.x + dims.w / 2 + OUTER_PAD) * zoom - floorRef.current.clientWidth / 2)
+    const top = Math.max(0, (t.y + dims.h / 2 + OUTER_PAD) * zoom - floorRef.current.clientHeight / 2)
+    floorRef.current.scrollTo({ left, top, behavior: "smooth" })
+    setTimeout(() => setHighlightTableId(id => id === tableId ? null : id), 2200)
+  }
+
   // ── QR code ─────────────────────────────────────────────────────────────
   const downloadQr = async () => {
     const url = seatUrl || `https://www.lumivite.net/seat/${docId}`
@@ -240,9 +371,17 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <button onClick={addTable} className="text-xs px-3 py-1.5 rounded-full font-medium transition"
+        <button onClick={() => addTable("round")} className="text-xs px-3 py-1.5 rounded-full font-medium transition"
           style={{ background: "rgba(201,169,110,0.12)", border: "1px solid rgba(201,169,110,0.35)", color: GOLD }}>
-          + Add Table
+          ⚪ Round Table
+        </button>
+        <button onClick={() => addTable("rectangle")} className="text-xs px-3 py-1.5 rounded-full font-medium transition"
+          style={{ background: "rgba(201,169,110,0.12)", border: "1px solid rgba(201,169,110,0.35)", color: GOLD }}>
+          ▭ Rectangle Table
+        </button>
+        <button onClick={() => addTable("square")} className="text-xs px-3 py-1.5 rounded-full font-medium transition"
+          style={{ background: "rgba(201,169,110,0.12)", border: "1px solid rgba(201,169,110,0.35)", color: GOLD }}>
+          ⬜ Square Table
         </button>
         <div className="relative">
           <button onClick={() => setShowElementPicker(p => !p)} className="text-xs px-3 py-1.5 rounded-full font-medium transition"
@@ -265,6 +404,12 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
             </>
           )}
         </div>
+        <div className="flex items-center gap-1">
+          <button onClick={undo} disabled={!canUndo} title="Undo"
+            className="text-xs w-8 h-8 rounded-full font-medium transition disabled:opacity-30 text-white/50 border border-white/10 hover:border-white/20">↶</button>
+          <button onClick={redo} disabled={!canRedo} title="Redo"
+            className="text-xs w-8 h-8 rounded-full font-medium transition disabled:opacity-30 text-white/50 border border-white/10 hover:border-white/20">↷</button>
+        </div>
         <button onClick={autoArrange} disabled={arranging || unassigned.length === 0}
           className="text-xs px-3 py-1.5 rounded-full font-medium transition disabled:opacity-40"
           style={{ background: "rgba(74,222,128,0.1)", border: "1px solid rgba(74,222,128,0.3)", color: "#4ade80" }}>
@@ -276,6 +421,17 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
             {syncing ? "Syncing…" : "🔄 Sync RSVPs"}
           </button>
         )}
+        <button onClick={() => setShowNames(s => !s)} className="text-xs px-3 py-1.5 rounded-full font-medium transition text-white/50 border border-white/10 hover:border-white/20">
+          {showNames ? "🙈 Hide Names" : "👁 Show Names"}
+        </button>
+        <div className="flex items-center gap-1">
+          <button onClick={zoomOut} title="Zoom out" className="text-xs w-8 h-8 rounded-full font-medium transition text-white/50 border border-white/10 hover:border-white/20">−</button>
+          <span className="text-white/30 text-[10px] w-10 text-center flex-shrink-0">{Math.round(zoom * 100)}%</span>
+          <button onClick={zoomIn} title="Zoom in" className="text-xs w-8 h-8 rounded-full font-medium transition text-white/50 border border-white/10 hover:border-white/20">+</button>
+        </div>
+        <button onClick={fitAll} className="text-xs px-3 py-1.5 rounded-full font-medium transition text-white/50 border border-white/10 hover:border-white/20">
+          ⊡ Fit All
+        </button>
         <button onClick={downloadQr} className="text-xs px-3 py-1.5 rounded-full font-medium transition text-white/50 border border-white/10 hover:border-white/20">
           📱 Download QR
         </button>
@@ -309,11 +465,12 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
         {/* Floor plan */}
         <div ref={floorRef} className="relative flex-1 rounded-xl overflow-auto"
           style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", height: fullscreen ? "100%" : 560 }}>
-          <div style={{ position: "relative", width: fullscreen ? 2200 : 1200, height: fullscreen ? 1400 : 900 }}>
+          <div style={{ position: "relative", width: BASE_W * zoom, height: BASE_H * zoom }}>
+          <div style={{ position: "relative", width: BASE_W, height: BASE_H, transform: `scale(${zoom})`, transformOrigin: "0 0" }}>
             {seating.tables.length === 0 && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6">
                 <p className="text-white/30 text-base">No tables yet</p>
-                <button onClick={addTable} className="text-sm px-5 py-2.5 rounded-full font-medium transition"
+                <button onClick={() => addTable("round")} className="text-sm px-5 py-2.5 rounded-full font-medium transition"
                   style={{ background: "rgba(201,169,110,0.12)", border: "1px solid rgba(201,169,110,0.35)", color: GOLD }}>
                   + Add Your First Table
                 </button>
@@ -328,9 +485,9 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
                   onDragEnd={(e, info) => onElementDragEnd(element, info)}
                   style={{ position: "absolute", left: element.x, top: element.y, width: cfg.w, height: cfg.h, cursor: "grab" }}
                   whileDrag={{ zIndex: 40, cursor: "grabbing" }}
-                  className="rounded-2xl select-none flex flex-col items-center justify-center gap-1"
+                  className={`select-none flex flex-col items-center justify-center gap-1 ${cfg.round ? "rounded-full" : "rounded-2xl"}`}
                   onTap={() => setEditingElementId(editingElementId === element.id ? null : element.id)}>
-                  <div className="w-full h-full rounded-2xl flex flex-col items-center justify-center gap-1 pointer-events-none"
+                  <div className={`w-full h-full flex flex-col items-center justify-center gap-1 pointer-events-none ${cfg.round ? "rounded-full" : "rounded-2xl"}`}
                     style={{ background: `${cfg.color}1a`, border: `1.5px dashed ${cfg.color}66` }}>
                     <span style={{ fontSize: Math.min(cfg.w, cfg.h) * 0.3 }}>{cfg.icon}</span>
                     <span className="text-[10px] font-medium text-center px-1" style={{ color: cfg.color }}>{element.label}</span>
@@ -352,47 +509,61 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
               )
             })}
             {seating.tables.map(table => {
+              const dims = tableDims(table)
+              const guestsHere = seating.guests.filter(g => g.tableId === table.id)
               const fill = tableFill(table, seating.guests)
+              const slotCount = Math.max(table.capacity || 0, guestsHere.length)
+              const seatPts = seatLocalPositions(table, dims, slotCount)
               const pct = table.capacity > 0 ? fill / table.capacity : 0
               const color = pct > 1 ? "#f87171" : pct >= 0.8 ? "#fbbf24" : "#4ade80"
-              const guestsHere = seating.guests.filter(g => g.tableId === table.id)
               const isHover = hoverTableId === table.id
+              const isHighlight = highlightTableId === table.id
+              const outerW = dims.w + OUTER_PAD * 2
+              const outerH = dims.h + OUTER_PAD * 2
+              const shapeClass = (!table.shape || table.shape === "round") ? "rounded-full" : table.shape === "square" ? "rounded-xl" : "rounded-2xl"
               return (
                 <motion.div
                   key={`${table.id}-${table.x}-${table.y}`}
                   ref={el => { tableRefs.current[table.id] = el }}
                   drag dragMomentum={false}
                   onDragEnd={(e, info) => onTableDragEnd(table, info)}
-                  style={{ position: "absolute", left: table.x, top: table.y, width: 170, cursor: "grab" }}
+                  style={{ position: "absolute", left: table.x, top: table.y, width: outerW, height: outerH, cursor: "grab" }}
                   whileDrag={{ zIndex: 50, cursor: "grabbing" }}
-                  className="rounded-2xl p-3 select-none"
+                  className="select-none"
                   initial={false}
-                  animate={{ boxShadow: isHover ? `0 0 0 2px ${GOLD}` : "0 0 0 0px transparent" }}>
-                  <div className="rounded-2xl p-3" style={{ background: "rgba(255,255,255,0.04)", border: `1px solid ${color}55` }}>
-                    <div className="flex items-center justify-between mb-2">
-                      <button onClick={() => setEditingTableId(editingTableId === table.id ? null : table.id)}
-                        className="text-white text-xs font-medium hover:underline truncate">{table.label}</button>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full" style={{ color, background: `${color}22` }}>
-                        {fill}/{table.capacity}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1 min-h-[22px]">
-                      {guestsHere.length === 0 && <span className="text-white/15 text-[10px]">empty</span>}
-                      {guestsHere.map(g => (
-                        <GuestChip key={g.id} guest={g} onRemove={() => assignGuest(g.id, null)} onCycleSide={() => cycleSide(g.id)}
-                          onDragEnd={(point) => {
-                            assignGuest(g.id, hitTestTable(point))
-                            setHoverTableId(null)
-                          }}
-                          onDragMove={(point) => setHoverTableId(hitTestTable(point))}
-                          small showRemove />
-                      ))}
-                    </div>
+                  animate={{ filter: (isHover || isHighlight) ? `drop-shadow(0 0 10px ${GOLD})` : "drop-shadow(0 0 0px transparent)" }}>
+
+                  <div onClick={() => setEditingTableId(editingTableId === table.id ? null : table.id)}
+                    className={`absolute flex flex-col items-center justify-center cursor-pointer ${shapeClass}`}
+                    style={{ left: OUTER_PAD, top: OUTER_PAD, width: dims.w, height: dims.h, background: "rgba(255,255,255,0.04)", border: `2px solid ${color}88` }}>
+                    <span className="text-white text-xs font-medium px-2 truncate max-w-full">{table.label}</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full mt-1" style={{ color, background: `${color}22` }}>
+                      {fill}/{table.capacity}
+                    </span>
                   </div>
 
+                  {seatPts.map((pt, i) => (
+                    <SeatDot key={guestsHere[i]?.id || `empty-${table.id}-${i}`}
+                      guest={guestsHere[i]}
+                      x={OUTER_PAD + pt.x - SEAT / 2}
+                      y={OUTER_PAD + pt.y - SEAT / 2}
+                      showNames={showNames}
+                      isOpen={!!guestsHere[i] && editingGuestId === guestsHere[i].id}
+                      onToggle={() => guestsHere[i] && setEditingGuestId(editingGuestId === guestsHere[i].id ? null : guestsHere[i].id)}
+                      onRemove={() => guestsHere[i] && assignGuest(guestsHere[i].id, null)}
+                      onCycleSide={() => guestsHere[i] && cycleSide(guestsHere[i].id)}
+                      onDragEnd={(point) => {
+                        if (!guestsHere[i]) return
+                        assignGuest(guestsHere[i].id, hitTestTable(point))
+                        setHoverTableId(null)
+                      }}
+                      onDragMove={(point) => guestsHere[i] && setHoverTableId(hitTestTable(point))}
+                    />
+                  ))}
+
                   {editingTableId === table.id && (
-                    <div className="absolute z-50 top-full mt-2 left-0 w-56 rounded-xl p-3 space-y-2"
-                      style={{ background: "#1a1510", border: "1px solid rgba(201,169,110,0.3)" }}
+                    <div className="absolute z-50 rounded-xl p-3 space-y-2"
+                      style={{ background: "#1a1510", border: "1px solid rgba(201,169,110,0.3)", left: OUTER_PAD, top: outerH, marginTop: 8, width: 220 }}
                       onPointerDown={e => e.stopPropagation()}>
                       <input value={table.label} onChange={e => updateTable(table.id, { label: e.target.value })}
                         className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-[#c9a96e]" />
@@ -401,6 +572,15 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
                         <input type="number" min={1} value={table.capacity}
                           onChange={e => updateTable(table.id, { capacity: Math.max(1, Number(e.target.value) || 1) })}
                           className="w-16 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-[#c9a96e]" />
+                      </div>
+                      <div className="flex gap-1">
+                        {["round", "rectangle", "square"].map(s => (
+                          <button key={s} onClick={() => updateTable(table.id, { shape: s })}
+                            className="flex-1 text-[9px] py-1 rounded-full transition"
+                            style={{ background: (table.shape || "round") === s ? "rgba(201,169,110,0.25)" : "rgba(255,255,255,0.04)", color: (table.shape || "round") === s ? GOLD : "rgba(255,255,255,0.4)" }}>
+                            {s === "round" ? "Round" : s === "rectangle" ? "Rect" : "Square"}
+                          </button>
+                        ))}
                       </div>
                       <div className="flex gap-1">
                         {["groom", "bride", "mixed"].map(s => (
@@ -421,6 +601,7 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
               )
             })}
           </div>
+          </div>
         </div>
 
         {/* Guest pool */}
@@ -428,6 +609,24 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
           style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", height: fullscreen ? "100%" : 560 }}>
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search guests..."
             className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-xs mb-2 focus:outline-none focus:border-[#c9a96e]" />
+
+          {seatedMatches.length > 0 && (
+            <div className="mb-3 space-y-1">
+              <p className="text-white/25 text-[10px] uppercase tracking-widest">Seated</p>
+              {seatedMatches.map(g => {
+                const t = seating.tables.find(x => x.id === g.tableId)
+                return (
+                  <button key={g.id} onClick={() => goToTable(g.tableId)}
+                    className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left transition hover:bg-white/5"
+                    style={{ border: "1px solid rgba(201,169,110,0.2)" }}>
+                    <span className="text-white/70 text-xs truncate">{g.name}</span>
+                    <span className="text-[#c9a96e] text-[10px] flex-shrink-0">📍 {t?.label || "?"} →</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
           <p className="text-white/25 text-[10px] uppercase tracking-widest mb-2">
             Unassigned ({filteredUnassigned.length})
           </p>
@@ -519,6 +718,55 @@ function GuestChip({ guest, onRemove, onCycleSide, onDragEnd, onDragMove, small,
       {guest.persons > 1 && <span className="text-white/30 flex-shrink-0">×{guest.persons}</span>}
       {showRemove && (
         <button onClick={(e) => { e.stopPropagation(); onRemove?.() }} className="text-white/20 hover:text-red-400 flex-shrink-0 ml-0.5">✕</button>
+      )}
+    </motion.div>
+  )
+}
+
+// ── Seat dot (a single chair around a table's perimeter) ───────────────────
+function SeatDot({ guest, x, y, showNames, isOpen, onToggle, onRemove, onCycleSide, onDragEnd, onDragMove }) {
+  if (!guest) {
+    return (
+      <div className="absolute rounded-full border border-dashed border-white/15 pointer-events-none"
+        style={{ left: x, top: y, width: SEAT, height: SEAT }} />
+    )
+  }
+  const color = SIDE_COLOR[guest.side] || GOLD
+  const initials = guest.name.trim().split(/\s+/).filter(Boolean).map(p => p[0]).slice(0, 2).join("").toUpperCase() || "?"
+  return (
+    <motion.div
+      drag dragSnapToOrigin dragMomentum={false}
+      onDrag={(e) => onDragMove?.(clientPoint(e))}
+      onDragEnd={(e) => onDragEnd?.(clientPoint(e))}
+      whileDrag={{ zIndex: 60, scale: 1.3 }}
+      onTap={(e) => { e.stopPropagation(); onToggle?.() }}
+      className="absolute rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
+      style={{ left: x, top: y, width: SEAT, height: SEAT, background: `${color}33`, border: `1.5px solid ${color}` }}
+      title={guest.name}>
+      <span style={{ fontSize: 9, color }} className="font-semibold">{initials}</span>
+      {guest.persons > 1 && (
+        <span className="absolute -top-1.5 -right-1.5 text-[8px] leading-none rounded-full px-1 py-0.5 bg-black/70 text-white/70">+{guest.persons - 1}</span>
+      )}
+      {showNames && (
+        <span className="absolute top-full mt-1 left-1/2 -translate-x-1/2 text-[9px] text-white/50 whitespace-nowrap">{guest.name.split(" ")[0]}</span>
+      )}
+      {isOpen && (
+        <div className="absolute z-50 top-full mt-5 left-1/2 -translate-x-1/2 w-40 rounded-xl p-2 space-y-1.5"
+          style={{ background: "#1a1510", border: `1px solid ${color}55` }}
+          onPointerDown={e => e.stopPropagation()}>
+          <p className="text-white text-xs truncate px-0.5">{guest.name}</p>
+          <p className="text-white/30 text-[10px] px-0.5">{guest.persons} {guest.persons > 1 ? "people" : "person"}</p>
+          <div className="flex gap-1">
+            <button onClick={(e) => { e.stopPropagation(); onCycleSide?.() }}
+              className="flex-1 text-[10px] py-1 rounded-lg" style={{ background: `${color}22`, color }}>
+              {SIDE_LABEL[guest.side] || "Mixed"}
+            </button>
+            <button onClick={(e) => { e.stopPropagation(); onRemove?.() }}
+              className="flex-1 text-[10px] py-1 rounded-lg text-red-400 border border-red-400/30">
+              Remove
+            </button>
+          </div>
+        </div>
       )}
     </motion.div>
   )
