@@ -87,6 +87,8 @@ export default function PartnerPortal() {
 
   const [dayOfSheetEvent, setDayOfSheetEvent] = useState(null)
   const [dashboardView, setDashboardView] = useState("agenda") // agenda | calendar
+  const [editingAttachments, setEditingAttachments] = useState([])
+  const [attachmentUploading, setAttachmentUploading] = useState(false)
 
   const [editingAppointmentId, setEditingAppointmentId] = useState(null)
   const [appointmentForm, setAppointmentForm] = useState(emptyAppointmentForm())
@@ -129,8 +131,9 @@ export default function PartnerPortal() {
   const switchTab = (id) => { setTab(id); setEditingId(null); setEditingAppointmentId(null) }
 
   // ── Events ──────────────────────────────────────────────────────────────
-  const startNew = () => { setForm(emptyForm()); setEditingId("new") }
+  const startNew = () => { setForm(emptyForm()); setEditingAttachments([]); setEditingId("new") }
   const startEdit = (ev) => {
+    setEditingAttachments(ev.attachments || [])
     setForm({
       eventName: ev.eventName || "", eventType: ev.eventType || "wedding",
       date: ev.date || "", startTime: ev.startTime || "", endTime: ev.endTime || "",
@@ -176,6 +179,56 @@ export default function PartnerPortal() {
     try {
       const headers = await authHeader()
       await fetch(`/api/venue-events?venueId=${venueId}&eventId=${eventId}`, { method: "DELETE", headers })
+      loadAll()
+    } catch (_) {}
+  }
+
+  // Attachments live outside `form`/`sanitizeEvent` on purpose — saving the
+  // event form never touches them, so they can't be silently wiped.
+  const uploadAttachment = async (file) => {
+    if (!file) return
+    if (file.size > 3 * 1024 * 1024) { alert("That file is too large — 3MB max."); return }
+    setAttachmentUploading(true)
+    try {
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result).split(",")[1])
+        reader.onerror = reject
+        reader.readAsDataURL(file)
+      })
+      const headers = { ...(await authHeader()), "Content-Type": "application/json" }
+      const res = await fetch(`/api/venue-events?venueId=${venueId}&action=upload`, {
+        method: "POST", headers, body: JSON.stringify({ eventId: editingId, filename: file.name, mimetype: file.type, base64 }),
+      })
+      if (res.ok) {
+        const { attachment } = await res.json()
+        setEditingAttachments(a => [...a, attachment])
+        loadAll()
+      } else {
+        const err = await res.json().catch(() => ({}))
+        alert(err.error || "Upload failed")
+      }
+    } catch (_) {
+      alert("Upload failed")
+    }
+    setAttachmentUploading(false)
+  }
+
+  const downloadAttachment = async (att) => {
+    try {
+      const headers = await authHeader()
+      const res = await fetch(`/api/venue-events?venueId=${venueId}&eventId=${editingId}&action=attachment-url&attachmentId=${att.id}`, { headers })
+      if (res.ok) { const { url } = await res.json(); window.open(url, "_blank") }
+    } catch (_) {}
+  }
+
+  const deleteAttachment = async (att) => {
+    try {
+      const headers = { ...(await authHeader()), "Content-Type": "application/json" }
+      await fetch(`/api/venue-events?venueId=${venueId}&action=delete-attachment`, {
+        method: "POST", headers, body: JSON.stringify({ eventId: editingId, attachmentId: att.id }),
+      })
+      setEditingAttachments(a => a.filter(x => x.id !== att.id))
       loadAll()
     } catch (_) {}
   }
@@ -618,6 +671,35 @@ export default function PartnerPortal() {
                   <div className="mb-5">
                     <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">Checklist for this Event</p>
                     <Reminders user={user} venueId={venueId} filterEventId={editingId} compact />
+                  </div>
+                )}
+
+                {editingId !== "new" && (
+                  <div className="mb-5">
+                    <div className="flex items-center justify-between mb-3">
+                      <p className="text-[#c9a96e] text-xs uppercase tracking-widest">📎 Attachments</p>
+                      <label className="text-xs text-[#c9a96e] hover:underline cursor-pointer">
+                        {attachmentUploading ? "Uploading..." : "+ Upload File"}
+                        <input type="file" className="hidden" accept="application/pdf,image/jpeg,image/png,image/webp"
+                          disabled={attachmentUploading}
+                          onChange={e => { uploadAttachment(e.target.files[0]); e.target.value = "" }} />
+                      </label>
+                    </div>
+                    {editingAttachments.length === 0 ? (
+                      <p className="text-white/30 text-sm">No files yet — contract, floor plan, menu (PDF or image, 3MB max).</p>
+                    ) : (
+                      <div className="grid gap-1.5">
+                        {editingAttachments.map(att => (
+                          <div key={att.id} className="flex items-center gap-3 py-1.5 px-2 rounded-lg hover:bg-white/5 transition">
+                            <span className="text-sm">{att.mimetype === "application/pdf" ? "📄" : "🖼️"}</span>
+                            <p className="flex-1 text-sm text-white/80 truncate">{att.name}</p>
+                            <span className="text-white/30 text-xs flex-shrink-0">{(att.size / 1024).toFixed(0)} KB</span>
+                            <button onClick={() => downloadAttachment(att)} className="flex-shrink-0 text-xs text-[#c9a96e] hover:underline">Download</button>
+                            <button onClick={() => deleteAttachment(att)} className="flex-shrink-0 text-white/20 hover:text-red-400 transition text-xs px-1">✕</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 

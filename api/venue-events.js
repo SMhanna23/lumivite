@@ -1,5 +1,6 @@
 import { initializeApp, getApps, cert } from "firebase-admin/app"
-import { getFirestore } from "firebase-admin/firestore"
+import { getFirestore, FieldValue } from "firebase-admin/firestore"
+import { getStorage } from "firebase-admin/storage"
 import { requireVenue } from "./_lib/auth.js"
 
 // Initialise Firebase Admin once per cold start
@@ -19,6 +20,14 @@ const MAX_VENDORS = 30
 const MAX_TIMELINE = 60
 const MAX_PAYMENTS = 24
 const MAX_STR = 150
+const STORAGE_BUCKET = "lumivite-caa28.firebasestorage.app"
+const ATTACHMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"]
+const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024 // 3MB raw — keeps the base64 body comfortably under Vercel's 4.5MB request cap
+const MAX_ATTACHMENTS = 10
+
+function sanitizeFilename(name) {
+  return String(name || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "file"
+}
 
 function cleanStr(v, max = MAX_STR) {
   return typeof v === "string" ? v.trim().slice(0, max) : ""
@@ -141,6 +150,29 @@ export default async function handler(req, res) {
 
     if (!(await requireVenue(req, venueId))) return res.status(401).json({ error: "Unauthorized" })
 
+    // Mints a fresh short-lived signed URL on demand — never persisted,
+    // since Admin SDK signed URLs cap at 7 days max and a stored one would
+    // silently stop working later with no obvious cause.
+    if (req.query?.action === "attachment-url") {
+      const { eventId, attachmentId } = req.query || {}
+      if (!eventId || !ID_RE.test(eventId) || !attachmentId || !ID_RE.test(attachmentId)) {
+        return res.status(400).json({ error: "Invalid id" })
+      }
+      try {
+        const db = getFirestore()
+        const snap = await db.collection("venues").doc(venueId).collection("events").doc(eventId).get()
+        if (!snap.exists) return res.status(404).json({ error: "Event not found" })
+        const attachment = (snap.data().attachments || []).find(a => a.id === attachmentId)
+        if (!attachment) return res.status(404).json({ error: "Attachment not found" })
+        const [url] = await getStorage().bucket(STORAGE_BUCKET).file(attachment.path).getSignedUrl({
+          action: "read", expires: Date.now() + 10 * 60 * 1000,
+        })
+        return res.status(200).json({ url })
+      } catch (e) {
+        return res.status(500).json({ error: "Could not generate link" })
+      }
+    }
+
     try {
       const db = getFirestore()
       const col = db.collection("venues").doc(venueId).collection("events")
@@ -183,6 +215,75 @@ export default async function handler(req, res) {
     }
   }
 
+  // Attachments are deliberately never part of sanitizeEvent()/PUT above —
+  // that handler's .set(clean, {merge:true}) would overwrite `attachments`
+  // with [] on every ordinary event edit, since the normal edit form never
+  // sends that field. Mutated only here, via its own narrow .update().
+  if (req.method === "POST" && req.query?.action === "upload") {
+    if (!venueId || !ID_RE.test(venueId)) return res.status(400).json({ error: "Invalid venueId" })
+    if (!(await requireVenue(req, venueId))) return res.status(401).json({ error: "Unauthorized" })
+
+    const { eventId, filename, mimetype, base64 } = req.body || {}
+    if (!eventId || !ID_RE.test(eventId)) return res.status(400).json({ error: "Invalid eventId" })
+    if (!ATTACHMENT_MIME_TYPES.includes(mimetype)) return res.status(400).json({ error: "Unsupported file type" })
+    if (typeof base64 !== "string" || !base64) return res.status(400).json({ error: "Missing file" })
+
+    let buffer
+    try {
+      buffer = Buffer.from(base64, "base64")
+    } catch {
+      return res.status(400).json({ error: "Invalid file data" })
+    }
+    if (buffer.length > MAX_ATTACHMENT_BYTES) return res.status(400).json({ error: "File is too large (3MB max)" })
+
+    try {
+      const db = getFirestore()
+      const eventRef = db.collection("venues").doc(venueId).collection("events").doc(eventId)
+      const snap = await eventRef.get()
+      if (!snap.exists) return res.status(404).json({ error: "Event not found" })
+      if ((snap.data().attachments || []).length >= MAX_ATTACHMENTS) {
+        return res.status(400).json({ error: `Limit of ${MAX_ATTACHMENTS} attachments per event reached` })
+      }
+
+      const id = Math.random().toString(36).slice(2, 10)
+      const cleanName = sanitizeFilename(filename)
+      const path = `venues/${venueId}/events/${eventId}/attachments/${id}-${cleanName}`
+      // No .makePublic() — these are private business documents, served
+      // only via a fresh short-lived signed URL (action=attachment-url).
+      await getStorage().bucket(STORAGE_BUCKET).file(path).save(buffer, { metadata: { contentType: mimetype } })
+
+      const attachment = { id, name: cleanName, path, mimetype, size: buffer.length, uploadedAt: new Date().toISOString() }
+      await eventRef.update({ attachments: FieldValue.arrayUnion(attachment) })
+      return res.status(200).json({ attachment })
+    } catch (e) {
+      return res.status(500).json({ error: "Upload failed" })
+    }
+  }
+
+  if (req.method === "POST" && req.query?.action === "delete-attachment") {
+    if (!venueId || !ID_RE.test(venueId)) return res.status(400).json({ error: "Invalid venueId" })
+    if (!(await requireVenue(req, venueId))) return res.status(401).json({ error: "Unauthorized" })
+
+    const { eventId, attachmentId } = req.body || {}
+    if (!eventId || !ID_RE.test(eventId) || !attachmentId) return res.status(400).json({ error: "Invalid id" })
+
+    try {
+      const db = getFirestore()
+      const eventRef = db.collection("venues").doc(venueId).collection("events").doc(eventId)
+      const snap = await eventRef.get()
+      if (!snap.exists) return res.status(404).json({ error: "Event not found" })
+      const attachments = snap.data().attachments || []
+      const target = attachments.find(a => a.id === attachmentId)
+      if (!target) return res.status(404).json({ error: "Attachment not found" })
+
+      try { await getStorage().bucket(STORAGE_BUCKET).file(target.path).delete() } catch (_) {}
+      await eventRef.update({ attachments: attachments.filter(a => a.id !== attachmentId) })
+      return res.status(200).json({ success: true })
+    } catch (e) {
+      return res.status(500).json({ error: "Delete failed" })
+    }
+  }
+
   if (req.method === "DELETE") {
     if (!venueId || !ID_RE.test(venueId)) return res.status(400).json({ error: "Invalid venueId" })
     if (!(await requireVenue(req, venueId))) return res.status(401).json({ error: "Unauthorized" })
@@ -198,6 +299,6 @@ export default async function handler(req, res) {
     }
   }
 
-  res.setHeader("Allow", "GET, PUT, DELETE")
+  res.setHeader("Allow", "GET, PUT, POST, DELETE")
   return res.status(405).json({ error: "Method not allowed" })
 }
