@@ -84,6 +84,15 @@ const eventPackage = {
   ]
 }
 
+const partnerFeatures = [
+  { icon: "📅", title: "Booking Calendar", desc: "See every event at a glance — agenda or month view, with automatic double-booking alerts" },
+  { icon: "💬", title: "Leads & Appointments", desc: "Track inquiries from first contact to booked event, all in one place" },
+  { icon: "💰", title: "Finance Dashboard", desc: "Real cost vs. client price, profit per event, charted automatically" },
+  { icon: "🪑", title: "Seating & Check-In", desc: "Drag-and-drop floor plans, QR table lookup, and tap-to-check-in at the door" },
+  { icon: "🔗", title: "Client Share Links", desc: "Send clients a beautiful live page with their event details and balance — no spreadsheets" },
+  { icon: "🖨️", title: "Day-Of Sheets", desc: "One printable page with the full timeline and vendor contacts for event day" },
+]
+
 const faqs = [
   { q: "How long does it take to get my invitation?", a: "Within 24-48 hours after you provide your details and payment." },
   { q: "Can guests RSVP directly from the invitation?", a: "Yes! Guests tap Attending or Decline and you get notified instantly." },
@@ -467,6 +476,48 @@ export default function Landing() {
             style={{ background: "#c9a96e", color: "black" }}>
             ✨ Request a Signature Design
           </a>
+        </motion.div>
+      </section>
+
+      {/* Partner Portal - For Venues & Wedding Planners */}
+      <section id="partners" className="py-24 px-6 max-w-5xl mx-auto">
+        <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
+          className="rounded-3xl border border-[#c9a96e]/20 p-8 md:p-14"
+          style={{ background: "radial-gradient(ellipse at 50% 0%, rgba(201,169,110,0.08), transparent)" }}>
+          <div className="text-center mb-12">
+            <p className="text-[#c9a96e] tracking-[0.3em] text-xs uppercase mb-3">For Venues &amp; Wedding Planners</p>
+            <h2 className="font-serif text-4xl font-light mb-4">Run Your Entire Business From One Dashboard</h2>
+            <p className="text-white/50 text-sm max-w-xl mx-auto leading-relaxed">
+              The Lumivite Partner Portal gives venues and wedding planners a single place to manage bookings, track leads, handle seating and check-in, and look effortlessly professional in front of clients.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-5 mb-12">
+            {partnerFeatures.map((f, i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 15 }} whileInView={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.08 }} viewport={{ once: true }}
+                className="bg-white/3 border border-white/8 rounded-xl p-5">
+                <div className="text-2xl mb-2">{f.icon}</div>
+                <h3 className="text-sm font-semibold text-white mb-1">{f.title}</h3>
+                <p className="text-white/40 text-xs leading-relaxed">{f.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+
+          <div className="max-w-md mx-auto text-center rounded-2xl border border-[#c9a96e]/30 p-8"
+            style={{ background: "rgba(201,169,110,0.06)" }}>
+            <p className="text-[#c9a96e] text-xs font-semibold tracking-widest uppercase mb-2">Founding Partner Rate</p>
+            <p className="font-serif text-5xl font-light text-[#c9a96e] mb-1">$39<span className="text-lg text-white/40">/month</span></p>
+            <p className="text-white/30 text-xs mb-6">Limited-time price for our first venues &amp; planners — cancel anytime</p>
+            <a href={`https://wa.me/96171444328?text=${encodeURIComponent("Hi! I'm a venue/wedding planner interested in the Lumivite Partner Portal")}`}
+              target="_blank" rel="noopener noreferrer"
+              className="block text-center py-3 rounded-xl font-semibold text-sm transition bg-[#c9a96e] text-black hover:bg-[#b8965d]">
+              Apply to Become a Partner
+            </a>
+            <a href="/partner/login" className="block mt-3 text-xs text-white/30 hover:text-[#c9a96e] transition">
+              Already a partner? Log in →
+            </a>
+          </div>
         </motion.div>
       </section>
 
