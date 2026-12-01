@@ -474,12 +474,10 @@ export default function PartnerPortal() {
                         </p>
                       )}
                     </div>
-                    {ev.linkedInvitationSlug && (
-                      <a href={`/seating/${ev.linkedInvitationSlug}`} target="_blank" rel="noreferrer"
-                        className="text-xs px-3 py-1.5 rounded-lg border border-[#c9a96e]/30 text-[#c9a96e] hover:bg-[#c9a96e]/10 transition whitespace-nowrap">
-                        🪑 Seating
-                      </a>
-                    )}
+                    <a href={ev.linkedInvitationSlug ? `/seating/${ev.linkedInvitationSlug}` : `/venue-seating/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
+                      className="text-xs px-3 py-1.5 rounded-lg border border-[#c9a96e]/30 text-[#c9a96e] hover:bg-[#c9a96e]/10 transition whitespace-nowrap">
+                      🪑 Seating
+                    </a>
                     <a href={`/event/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
                       className="text-xs px-3 py-1.5 rounded-lg border border-[#c9a96e]/30 text-[#c9a96e] hover:bg-[#c9a96e]/10 transition whitespace-nowrap">
                       🔗 Share with Client

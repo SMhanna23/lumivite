@@ -29,6 +29,49 @@ function sanitizeFilename(name) {
   return String(name || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "file"
 }
 
+const MAX_TABLES = 300
+const MAX_ELEMENTS = 100
+const MAX_GUESTS = 3000
+
+// Copied from api/seating.js's sanitizeSeating (not shared — matches this
+// project's per-file convention) for standalone events with no linked
+// Lumivite invitation. This endpoint has no auth beyond venueId+eventId
+// unguessability, same trust model as api/seating.js, so nothing here may
+// be trusted beyond shape/size.
+function sanitizeSeating(input) {
+  if (!input || typeof input !== "object") return null
+
+  const tables = Array.isArray(input.tables) ? input.tables.slice(0, MAX_TABLES).map(t => ({
+    id: cleanStr(t?.id, 40),
+    label: cleanStr(t?.label) || "Table",
+    capacity: Math.max(1, Math.min(200, Number(t?.capacity) || 1)),
+    shape: t?.shape === "rect" ? "rect" : "round",
+    side: ["groom", "bride", "mixed"].includes(t?.side) ? t.side : "mixed",
+    x: Number.isFinite(t?.x) ? t.x : 0,
+    y: Number.isFinite(t?.y) ? t.y : 0,
+  })).filter(t => t.id) : []
+
+  const elements = Array.isArray(input.elements) ? input.elements.slice(0, MAX_ELEMENTS).map(e => ({
+    id: cleanStr(e?.id, 40),
+    type: cleanStr(e?.type, 40) || "dancefloor",
+    label: cleanStr(e?.label) || "Element",
+    x: Number.isFinite(e?.x) ? e.x : 0,
+    y: Number.isFinite(e?.y) ? e.y : 0,
+  })).filter(e => e.id) : []
+
+  const guests = Array.isArray(input.guests) ? input.guests.slice(0, MAX_GUESTS).map(g => ({
+    id: cleanStr(g?.id, 40),
+    name: cleanStr(g?.name),
+    persons: Math.max(1, Math.min(50, Number(g?.persons) || 1)),
+    side: ["groom", "bride", "mixed"].includes(g?.side) ? g.side : "mixed",
+    tableId: g?.tableId ? cleanStr(g.tableId, 40) : null,
+    source: g?.source === "rsvp" ? "rsvp" : "manual",
+    rsvpId: g?.rsvpId ? cleanStr(g.rsvpId, 60) : null,
+  })).filter(g => g.id && g.name) : []
+
+  return { enabled: !!input.enabled, tables, elements, guests }
+}
+
 function cleanStr(v, max = MAX_STR) {
   return typeof v === "string" ? v.trim().slice(0, max) : ""
 }
@@ -102,6 +145,24 @@ export default async function handler(req, res) {
 
   if (req.method === "GET") {
     if (!venueId || !ID_RE.test(venueId)) return res.status(400).json({ error: "Invalid venueId" })
+
+    // Public, for standalone events with no linked Lumivite invitation:
+    // the seating editor and guest-lookup pages. Explicit whitelist, never
+    // snap.data() wholesale — that would leak budget/vendor contacts to an
+    // unauthenticated page.
+    if (req.query?.action === "seating") {
+      const { eventId } = req.query || {}
+      if (!eventId || !ID_RE.test(eventId)) return res.status(400).json({ error: "Invalid eventId" })
+      try {
+        const db = getFirestore()
+        const snap = await db.collection("venues").doc(venueId).collection("events").doc(eventId).get()
+        if (!snap.exists) return res.status(404).json({ error: "Event not found" })
+        const d = snap.data()
+        return res.status(200).json({ eventName: d.eventName, date: d.date, seating: d.seating || null })
+      } catch (e) {
+        return res.status(500).json({ error: "Lookup failed" })
+      }
+    }
 
     // Public: only what a vendor needs, nothing internal (no deposit, no guest counts).
     if (req.query?.public === "1") {
@@ -281,6 +342,31 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true })
     } catch (e) {
       return res.status(500).json({ error: "Delete failed" })
+    }
+  }
+
+  // Public, for standalone events — same trust model as api/seating.js
+  // (unguessable venueId+eventId, both independent random Firestore
+  // auto-IDs, no auth). The update payload is built explicitly from the
+  // sanitizer's output, never the raw request body, so this is structurally
+  // incapable of touching budget/vendors/anything else on the event.
+  if (req.method === "POST" && req.query?.action === "seating") {
+    const { eventId, seating } = req.body || {}
+    if (!venueId || !ID_RE.test(venueId)) return res.status(400).json({ error: "Invalid venueId" })
+    if (!eventId || !ID_RE.test(eventId)) return res.status(400).json({ error: "Invalid eventId" })
+
+    const clean = sanitizeSeating(seating)
+    if (!clean) return res.status(400).json({ error: "Invalid seating payload" })
+
+    try {
+      const db = getFirestore()
+      const ref = db.collection("venues").doc(venueId).collection("events").doc(eventId)
+      const snap = await ref.get()
+      if (!snap.exists) return res.status(404).json({ error: "Event not found" })
+      await ref.update({ seating: clean, updatedAt: new Date() })
+      return res.status(200).json({ success: true })
+    } catch (e) {
+      return res.status(500).json({ error: "Save failed" })
     }
   }
 

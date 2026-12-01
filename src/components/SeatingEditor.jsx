@@ -29,7 +29,7 @@ function tableFill(table, guests) {
   return guests.filter(g => g.tableId === table.id).reduce((sum, g) => sum + (g.persons || 1), 0)
 }
 
-export default function SeatingEditor({ docId, initialSeating, onSave, onClose, title = "🪑 Seating Arrangement" }) {
+export default function SeatingEditor({ docId, initialSeating, onSave, onClose, title = "🪑 Seating Arrangement", allowRsvpSync = true, seatUrl }) {
   const [seating, setSeating] = useState(initialSeating)
   const [search, setSearch] = useState("")
   const [hoverTableId, setHoverTableId] = useState(null)
@@ -192,7 +192,7 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
 
   // ── QR code ─────────────────────────────────────────────────────────────
   const downloadQr = async () => {
-    const url = `https://www.lumivite.net/seat/${docId}`
+    const url = seatUrl || `https://www.lumivite.net/seat/${docId}`
     const dataUrl = await QRCode.toDataURL(url, { width: 600, margin: 2, color: { dark: "#0c0b09", light: "#ffffff" } })
     const a = document.createElement("a")
     a.href = dataUrl
@@ -262,10 +262,12 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
           style={{ background: "rgba(74,222,128,0.1)", border: "1px solid rgba(74,222,128,0.3)", color: "#4ade80" }}>
           ✨ Genius Auto-Arrange
         </button>
-        <button onClick={syncRsvps} disabled={syncing}
-          className="text-xs px-3 py-1.5 rounded-full font-medium transition disabled:opacity-50 text-white/50 border border-white/10 hover:border-white/20">
-          {syncing ? "Syncing…" : "🔄 Sync RSVPs"}
-        </button>
+        {allowRsvpSync && (
+          <button onClick={syncRsvps} disabled={syncing}
+            className="text-xs px-3 py-1.5 rounded-full font-medium transition disabled:opacity-50 text-white/50 border border-white/10 hover:border-white/20">
+            {syncing ? "Syncing…" : "🔄 Sync RSVPs"}
+          </button>
+        )}
         <button onClick={downloadQr} className="text-xs px-3 py-1.5 rounded-full font-medium transition text-white/50 border border-white/10 hover:border-white/20">
           📱 Download QR
         </button>
