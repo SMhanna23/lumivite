@@ -777,7 +777,9 @@ export default function Invitation5({ override = null }) {
                 <motion.div key="success" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="py-16">
                   <div className="text-5xl mb-4">💌</div>
                   <p className="font-serif text-2xl mb-2" style={{ color: GOLD }}>{ar ? `شكراً، ${name}!` : `Thank you, ${name}!`}</p>
-                  <p className="text-white/50">{ar ? "تم استلام ردك. لا يسعنا الانتظار للاحتفال معك." : "Your RSVP has been received. We can't wait to celebrate with you."}</p>
+                  <p className="text-white/50">{attending
+                ? (ar ? "تم استلام ردك. لا يسعنا الانتظار للاحتفال معك." : "Your RSVP has been received. We can't wait to celebrate with you.")
+                : (ar ? "سنفتقدكم، شكراً لإعلامنا. ستكونون في قلوبنا يوم الاحتفال." : "We'll miss you — thank you for letting us know. You'll be in our hearts on the big day.")}</p>
                 </motion.div>
               ) : (
                 <motion.div key="form" className="space-y-4">

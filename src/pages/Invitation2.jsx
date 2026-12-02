@@ -701,7 +701,9 @@ export default function Invitation({ override = null }) {
                   {ar ? `شكراً، ${name}!` : `Thank you, ${name}!`}
                 </p>
                 <p className="text-[#2d3a2e]/50">
-                  {ar ? "تم استلام ردك. لا يسعنا الانتظار للاحتفال معك." : "Your RSVP has been received. We can't wait to celebrate with you."}
+                  {attending
+                    ? (ar ? "تم استلام ردك. لا يسعنا الانتظار للاحتفال معك." : "Your RSVP has been received. We can't wait to celebrate with you.")
+                    : (ar ? "سنفتقدكم، شكراً لإعلامنا. ستكونون في قلوبنا يوم الاحتفال." : "We'll miss you — thank you for letting us know. You'll be in our hearts on the big day.")}
                 </p>
               </motion.div>
             ) : (

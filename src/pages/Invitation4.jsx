@@ -909,7 +909,9 @@ function RSVPScreen({ w, ar, setLang, onReplay }) {
                   {ar ? `شكراً، ${name}!` : `Thank you, ${name}!`}
                 </p>
                 <p className="mt-2 text-sm" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "'Jost', sans-serif" }}>
-                  {ar ? "تم استلام ردك بنجاح." : "Your RSVP has been received."}
+                  {attending
+                    ? (ar ? "تم استلام ردك بنجاح." : "Your RSVP has been received.")
+                    : (ar ? "سنفتقدكم، شكراً لإعلامنا. ستكونون في قلوبنا يوم الاحتفال." : "We'll miss you — thank you for letting us know. You'll be in our hearts on the big day.")}
                 </p>
               </motion.div>
             ) : (
