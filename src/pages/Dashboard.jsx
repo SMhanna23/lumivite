@@ -76,6 +76,7 @@ export default function Dashboard() {
   const [rsvps, setRsvps] = useState([])
   const [status, setStatus] = useState("loading")
   const [filter, setFilter] = useState("all")
+  const [search, setSearch] = useState("")
   const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
@@ -157,7 +158,12 @@ export default function Dashboard() {
   const weddingDate = invitation.date ? new Date(invitation.date) : null
   const daysLeft = weddingDate ? Math.ceil((weddingDate - new Date()) / (1000 * 60 * 60 * 24)) : null
 
-  const filteredRsvps = filter === "all" ? rsvps : filter === "attending" ? attending : filter === "declined" ? declined : []
+  const searchQuery = search.trim().toLowerCase()
+  const matchesSearch = name => !searchQuery || name.toLowerCase().includes(searchQuery)
+
+  const filteredRsvps = (filter === "all" ? rsvps : filter === "attending" ? attending : filter === "declined" ? declined : [])
+    .filter(r => matchesSearch(r.name))
+  const filteredPending = pending.filter(g => matchesSearch(g.name))
 
   return (
     <div className="min-h-screen bg-[#0a0806] text-white"
@@ -234,6 +240,20 @@ export default function Dashboard() {
           </div>
         )}
 
+        {/* Search */}
+        {(rsvps.length > 0 || pending.length > 0) && (
+          <div className="relative mb-5">
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search guest by name..."
+              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/25 text-sm focus:outline-none focus:border-[#c9a96e] transition" />
+            {search && (
+              <button onClick={() => setSearch("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition text-sm">
+                ✕
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Filter Tabs */}
         <div className="flex gap-2 mb-5 flex-wrap">
           {[
@@ -252,11 +272,13 @@ export default function Dashboard() {
 
         {/* Pending List */}
         {filter === "pending" && (
-          pending.length === 0 ? (
-            <div className="text-center py-16 text-white/20">Everyone on the list has replied 🎉</div>
+          filteredPending.length === 0 ? (
+            <div className="text-center py-16 text-white/20">
+              {searchQuery ? "No matching guests found." : "Everyone on the list has replied 🎉"}
+            </div>
           ) : (
             <div className="grid gap-3">
-              {pending.map((g, i) => (
+              {filteredPending.map((g, i) => (
                 <motion.div key={`${g.name}-${i}`} layout
                   initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.04 }}
@@ -276,7 +298,9 @@ export default function Dashboard() {
 
         {/* RSVP List */}
         {filter !== "pending" && (filteredRsvps.length === 0 ? (
-          <div className="text-center py-16 text-white/20">No responses yet</div>
+          <div className="text-center py-16 text-white/20">
+            {searchQuery ? "No matching guests found." : "No responses yet"}
+          </div>
         ) : (
           <div className="grid gap-3">
             {filteredRsvps.map((rsvp, i) => (
