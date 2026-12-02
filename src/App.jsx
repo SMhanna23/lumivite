@@ -30,11 +30,12 @@ import VenueCheckIn from "./pages/VenueCheckIn"
 import NotFound from "./pages/NotFound"
 import PixelPageView from "./components/PixelPageView"
 import { useAuthRole } from "./hooks/useAuthRole"
+import { auth as ownerAuth, venueAuth } from "./firebase"
 
 // UX-only guard for the owner's admin app. The real boundary is server-side
 // in each /api endpoint (api/_lib/auth.js), which re-checks the same claim.
 function AdminRoute({ children }) {
-  const { user, role, refresh } = useAuthRole()
+  const { user, role, refresh } = useAuthRole(ownerAuth)
   const [bootstrapping, setBootstrapping] = useState(false)
   const [bootstrapError, setBootstrapError] = useState(false)
 
@@ -75,7 +76,7 @@ function AdminRoute({ children }) {
 // later with no error ever shown — a paused/deleted token now simply never
 // counts as "logged in" for routing purposes in the first place.
 function VenueRoute({ children }) {
-  const { user, role, active } = useAuthRole()
+  const { user, role, active } = useAuthRole(venueAuth)
   if (user === null) return <Navigate to="/partner/login" />
   if (user === undefined || role === null) return <div className="min-h-screen bg-[#0a0806]" />
   if (role !== "venue" || !active) return <Navigate to="/partner/login" />
@@ -83,7 +84,8 @@ function VenueRoute({ children }) {
 }
 
 export default function App() {
-  const { user, role, active } = useAuthRole()
+  const { user } = useAuthRole(ownerAuth)
+  const { user: venueUser, role: venueRole, active: venueActive } = useAuthRole(venueAuth)
 
   return (
     <BrowserRouter>
@@ -112,9 +114,9 @@ export default function App() {
         <Route path="/venue-seat/:venueId/:eventId" element={<VenueSeatFinder />} />
         <Route path="/check-in/:slug" element={<CheckIn />} />
         <Route path="/venue-check-in/:venueId/:eventId" element={<VenueCheckIn />} />
-        <Route path="/admin/login" element={user && role !== "venue" ? <Navigate to="/admin" /> : <Login />} />
+        <Route path="/admin/login" element={user ? <Navigate to="/admin" /> : <Login />} />
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
-        <Route path="/partner/login" element={user && role === "venue" && active ? <Navigate to="/partner" /> : <PartnerLogin />} />
+        <Route path="/partner/login" element={venueUser && venueRole === "venue" && venueActive ? <Navigate to="/partner" /> : <PartnerLogin />} />
         <Route path="/partner" element={<VenueRoute><PartnerPortal /></VenueRoute>} />
         {/* Old paths from before the Event Partner Portal rename — keep working for any link already sent out. */}
         <Route path="/venue/login" element={<Navigate to="/partner/login" />} />

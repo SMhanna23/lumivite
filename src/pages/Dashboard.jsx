@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
 import { doc, getDoc, deleteDoc, collection, query, where, getDocs } from "firebase/firestore"
-import { getAuth, onAuthStateChanged } from "firebase/auth"
-import { db } from "../firebase"
+import { onAuthStateChanged } from "firebase/auth"
+import { db, auth as ownerAuth } from "../firebase"
 import { motion } from "framer-motion"
 
 function MemoriesGallery({ slug }) {
@@ -80,7 +80,7 @@ export default function Dashboard() {
   const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
-    return onAuthStateChanged(getAuth(), u => setIsAdmin(!!u))
+    return onAuthStateChanged(ownerAuth, u => setIsAdmin(!!u))
   }, [])
 
   const exportCsv = (rsvps, pending, weddingLabel) => {

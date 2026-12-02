@@ -1,9 +1,14 @@
 import { useState, useEffect } from "react"
-import { getAuth, onAuthStateChanged } from "firebase/auth"
+import { onAuthStateChanged } from "firebase/auth"
 
 // UX-only route-guard info — NOT a security boundary. The real check lives
 // server-side in each /api endpoint (api/_lib/auth.js), which reads the same
 // custom claim from the verified ID token.
+//
+// `auth` is the specific Firebase Auth instance to watch — the owner's
+// /admin login and a venue's Partner Portal login each have their own
+// (`auth` / `venueAuth` from ../firebase) so one signing in/out never
+// affects the other's state.
 //
 // Returns { user, role, venueId, active } where:
 //   user === undefined  -> still loading
@@ -14,7 +19,7 @@ import { getAuth, onAuthStateChanged } from "firebase/auth"
 //   and on delete) — checked here too, not just server-side, so routing
 //   never treats a paused/deleted login as valid and redirects into the
 //   portal before the slower paused/deleted check can catch up.
-export function useAuthRole() {
+export function useAuthRole(auth) {
   const [state, setState] = useState({ user: undefined, role: null, venueId: null, active: true })
 
   const load = async (u) => {
@@ -32,16 +37,14 @@ export function useAuthRole() {
   }
 
   useEffect(() => {
-    const auth = getAuth()
     return onAuthStateChanged(auth, load)
-  }, [])
+  }, [auth])
 
   // Re-reads the ID token (forcing a refresh first) and updates role/venueId —
   // call after an action that changes the current user's custom claims
   // (e.g. the one-time owner claim bootstrap) since onAuthStateChanged does
   // not refire on a token refresh by itself.
   const refresh = async () => {
-    const auth = getAuth()
     if (auth.currentUser) {
       await auth.currentUser.getIdToken(true)
       await load(auth.currentUser)

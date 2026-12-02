@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
-import { getAuth, signOut } from "firebase/auth"
+import { signOut } from "firebase/auth"
+import { venueAuth } from "../firebase"
 import { useAuthRole } from "../hooks/useAuthRole"
 import DarkSelect from "../components/DarkSelect"
 import Reminders from "../components/Reminders"
@@ -75,7 +76,7 @@ const remainingBalance = (budget) => {
 }
 
 export default function PartnerPortal() {
-  const { user, venueId } = useAuthRole()
+  const { user, venueId } = useAuthRole(venueAuth)
   const [venueName, setVenueName] = useState("")
   const [accountState, setAccountState] = useState("checking") // checking | active | paused | deleted
   const [tab, setTab] = useState("dashboard") // dashboard | events | appointments
@@ -330,7 +331,7 @@ export default function PartnerPortal() {
               ? "This partner account has been deleted by Lumivite. If you believe this is a mistake, please contact Lumivite support."
               : "This account has been paused by Lumivite. Please contact Lumivite support to reactivate it."}
           </p>
-          <button onClick={() => signOut(getAuth())}
+          <button onClick={() => signOut(venueAuth)}
             className="text-sm px-5 py-2.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition">
             Sign Out
           </button>
@@ -348,7 +349,7 @@ export default function PartnerPortal() {
         </div>
         <div className="flex items-center gap-4">
           <button onClick={exportMyData} className="text-white/40 text-sm hover:text-white transition">⬇ Export My Data</button>
-          <button onClick={() => signOut(getAuth())} className="text-white/40 text-sm hover:text-white transition">Sign out</button>
+          <button onClick={() => signOut(venueAuth)} className="text-white/40 text-sm hover:text-white transition">Sign out</button>
         </div>
       </div>
 

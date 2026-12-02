@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app"
 import { getFirestore } from "firebase/firestore"
-import { getAuth, setPersistence, browserSessionPersistence } from "firebase/auth"
+import { getAuth, setPersistence, browserLocalPersistence } from "firebase/auth"
 import { getStorage } from "firebase/storage"
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check"
 
@@ -14,18 +14,26 @@ const firebaseConfig = {
 }
 
 const app = initializeApp(firebaseConfig)
+// A second, separately-named Firebase App instance (same project) so the
+// owner's /admin login and a venue's Partner Portal login each get their own
+// independent Auth state — signing into one never signs the other in or out,
+// whether that's in the same tab or a different one. Previously this
+// isolation came from session-only persistence, which also meant the login
+// was lost the moment iOS/Chrome reclaimed a backgrounded tab. Separate App
+// instances give the same isolation while allowing durable local persistence.
+const venueApp = initializeApp(firebaseConfig, "venue")
 
-initializeAppCheck(app, {
+const appCheckConfig = {
   provider: new ReCaptchaV3Provider(import.meta.env.VITE_RECAPTCHA_SITE_KEY),
   isTokenAutoRefreshEnabled: true,
-})
+}
+initializeAppCheck(app, appCheckConfig)
+initializeAppCheck(venueApp, appCheckConfig)
 
 export const db = getFirestore(app)
 export const auth = getAuth(app)
+export const venueAuth = getAuth(venueApp)
 export const storage = getStorage(app)
 
-// Session (per-tab), not local (shared across every tab of this browser) —
-// otherwise logging into the venue portal in one tab silently signs the
-// owner's /admin session in every other open tab into that venue account,
-// since Firebase's default persistence is shared browser-wide per origin.
-setPersistence(auth, browserSessionPersistence)
+setPersistence(auth, browserLocalPersistence)
+setPersistence(venueAuth, browserLocalPersistence)

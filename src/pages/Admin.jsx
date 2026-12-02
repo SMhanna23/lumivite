@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { collection, getDocs, getDoc, orderBy, query, updateDoc, doc, deleteDoc, where, addDoc, serverTimestamp } from "firebase/firestore"
-import { db } from "../firebase"
-import { getAuth, signOut } from "firebase/auth"
+import { db, auth as ownerAuth } from "../firebase"
+import { signOut } from "firebase/auth"
 import { motion, AnimatePresence } from "framer-motion"
 import SeatingPanel from "../components/SeatingPanel"
 import DarkSelect from "../components/DarkSelect"
@@ -2662,21 +2662,21 @@ export default function Admin() {
     setLoading(false)
 
     try {
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch("/api/planner-link?list=1", { headers: { Authorization: `Bearer ${token}` } })
       const data = await res.json()
       setPlannerLinks(data.links || [])
     } catch (e) { console.error(e) }
 
     try {
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch("/api/finance", { headers: { Authorization: `Bearer ${token}` } })
       const data = await res.json()
       setFinanceEntries(data.entries || [])
     } catch (e) { console.error(e) }
 
     try {
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch("/api/venues?list=1", { headers: { Authorization: `Bearer ${token}` } })
       const data = await res.json()
       setVenues(data.venues || [])
@@ -2688,7 +2688,7 @@ export default function Admin() {
     setVenueCreating(true)
     setVenueResetLink(null)
     try {
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch("/api/venues", {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -2708,7 +2708,7 @@ export default function Admin() {
 
   const toggleVenueStatus = async (id, status) => {
     try {
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch("/api/venues", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -2721,7 +2721,7 @@ export default function Admin() {
   const deleteVenue = async (id) => {
     if (!confirm("Delete this venue account? This also deletes their login.")) return
     try {
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch(`/api/venues?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
@@ -2741,7 +2741,7 @@ export default function Admin() {
         date: financeForm.date,
         note: financeForm.note.trim(),
       }
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch("/api/finance", {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -2759,7 +2759,7 @@ export default function Admin() {
   const deleteFinanceEntry = async (id) => {
     if (!confirm("Delete this finance entry?")) return
     try {
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch(`/api/finance?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
@@ -2773,7 +2773,7 @@ export default function Admin() {
     if (!price || price <= 0) return
     setPlannerCreating(true)
     try {
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch("/api/planner-link", {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -2797,7 +2797,7 @@ export default function Admin() {
   const deletePlannerLink = async (id) => {
     if (!confirm("Delete this planner link? This can't be undone.")) return
     try {
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch(`/api/planner-link?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
@@ -2900,7 +2900,7 @@ export default function Admin() {
   const downloadBackup = async () => {
     setBackingUp(true)
     try {
-      const token = await getAuth().currentUser.getIdToken()
+      const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch("/api/backup", { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) { alert("Backup failed — try again."); return }
       const blob = await res.blob()
@@ -2932,7 +2932,7 @@ export default function Admin() {
             className="text-white/40 hover:text-white text-sm transition px-3 py-2 rounded-lg hover:bg-white/5 disabled:opacity-50">
             {backingUp ? "Backing up..." : "⬇ Download Backup"}
           </button>
-          <button onClick={() => signOut(getAuth())}
+          <button onClick={() => signOut(ownerAuth)}
             className="text-white/40 hover:text-white text-sm transition px-3 py-2 rounded-lg hover:bg-white/5">
             Sign Out
           </button>

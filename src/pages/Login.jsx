@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { getAuth, signInWithEmailAndPassword } from "firebase/auth"
+import { signInWithEmailAndPassword } from "firebase/auth"
+import { auth as ownerAuth } from "../firebase"
 
 export default function Login() {
   const [email, setEmail] = useState("")
@@ -12,8 +13,7 @@ export default function Login() {
     setLoading(true)
     setError("")
     try {
-      const auth = getAuth()
-      await signInWithEmailAndPassword(auth, email, password)
+      await signInWithEmailAndPassword(ownerAuth, email, password)
     } catch (e) {
       setError("Invalid email or password")
       setLoading(false)

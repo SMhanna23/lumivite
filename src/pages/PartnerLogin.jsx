@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth"
+import { signInWithEmailAndPassword, signOut } from "firebase/auth"
+import { venueAuth } from "../firebase"
 
 export default function PartnerLogin() {
   const [email, setEmail] = useState("")
@@ -12,14 +13,13 @@ export default function PartnerLogin() {
     setLoading(true)
     setError("")
     try {
-      const auth = getAuth()
-      const cred = await signInWithEmailAndPassword(auth, email, password)
+      const cred = await signInWithEmailAndPassword(venueAuth, email, password)
       // Force a real refresh — a tab that already held a (now stale, since
       // paused/deleted) session for this same account must not read its
       // old cached claims back.
       const result = await cred.user.getIdTokenResult(true)
       if (result.claims.role !== "venue") {
-        await signOut(auth)
+        await signOut(venueAuth)
         setError("This login is for event partners only.")
         setLoading(false)
         return
@@ -29,7 +29,7 @@ export default function PartnerLogin() {
       const res = await fetch(`/api/venues?self=1&id=${result.claims.venueId}`, { headers: { Authorization: `Bearer ${token}` } })
 
       if (res.status === 404) {
-        await signOut(auth)
+        await signOut(venueAuth)
         setError("This account has been deleted. Please contact Lumivite support.")
         setLoading(false)
         return
@@ -37,7 +37,7 @@ export default function PartnerLogin() {
 
       const profile = res.ok ? await res.json() : null
       if (profile?.status === "paused") {
-        await signOut(auth)
+        await signOut(venueAuth)
         setError("This account isn't active right now. Please contact Lumivite support.")
         setLoading(false)
       }
