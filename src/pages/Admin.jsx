@@ -2576,15 +2576,13 @@ export default function Admin() {
   }, [guestSlug, guestLines])
   const [guestSearch, setGuestSearch] = useState("")
   const guestTextareaRef = useRef(null)
-  const guestLinesRef = useRef(guestLines)
-  useEffect(() => { guestLinesRef.current = guestLines }, [guestLines])
-  // Only re-locates when the search box itself changes (not on every keystroke in the
-  // textarea) so editing the guest list doesn't keep yanking the cursor/selection away.
-  useEffect(() => {
+  // Jumping focuses the textarea, which would steal keystrokes away from the search box
+  // mid-typing — so this only runs on an explicit action (Enter), never while typing.
+  const jumpToGuestMatch = () => {
     const q = guestSearch.trim().toLowerCase()
     const ta = guestTextareaRef.current
     if (!q || !ta) return
-    const lines = guestLinesRef.current.split("\n")
+    const lines = guestLines.split("\n")
     const idx = lines.findIndex(l => l.toLowerCase().includes(q))
     if (idx === -1) return
     let start = 0
@@ -2594,7 +2592,7 @@ export default function Admin() {
     ta.setSelectionRange(start, end)
     const lineHeight = parseFloat(getComputedStyle(ta).lineHeight) || 20
     ta.scrollTop = Math.max(0, idx * lineHeight - ta.clientHeight / 2)
-  }, [guestSearch])
+  }
   const [guestListRestoring, setGuestListRestoring] = useState(false)
   const guestRestoreRequestRef = useRef(null)
   const restoreSavedGuestList = async (slug, { silent } = {}) => {
@@ -3301,7 +3299,8 @@ export default function Admin() {
                     </div>
                     <div className="relative mb-2">
                       <input value={guestSearch} onChange={e => setGuestSearch(e.target.value)}
-                        placeholder="🔍 Search a name to find & edit its line..."
+                        onKeyDown={e => { if (e.key === "Enter") jumpToGuestMatch() }}
+                        placeholder="🔍 Type a name, then press Enter to find & edit its line..."
                         className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-[#c9a96e]" />
                       {guestSearch && (
                         <button type="button" onClick={() => setGuestSearch("")}
