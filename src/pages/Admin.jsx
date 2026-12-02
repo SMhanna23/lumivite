@@ -3299,7 +3299,7 @@ export default function Admin() {
                     </div>
                     <div className="relative mb-2">
                       <input value={guestSearch} onChange={e => setGuestSearch(e.target.value)}
-                        onKeyDown={e => { if (e.key === "Enter") jumpToGuestMatch() }}
+                        onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); jumpToGuestMatch() } }}
                         placeholder="🔍 Type a name, then press Enter to find & edit its line..."
                         className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-[#c9a96e]" />
                       {guestSearch && (
