@@ -164,6 +164,10 @@ export default function Dashboard() {
   const filteredRsvps = (filter === "all" ? rsvps : filter === "attending" ? attending : filter === "declined" ? declined : [])
     .filter(r => matchesSearch(r.name))
   const filteredPending = pending.filter(g => matchesSearch(g.name))
+  // While actively searching, surface pending matches alongside whichever tab is open
+  // (Pending tab already shows them on its own) — a name search should find a guest
+  // no matter their RSVP status, instead of requiring the user to guess the right tab first.
+  const searchPendingOverlay = searchQuery && filter !== "pending" ? filteredPending : []
 
   return (
     <div className="min-h-screen bg-[#0a0806] text-white"
@@ -297,12 +301,26 @@ export default function Dashboard() {
         )}
 
         {/* RSVP List */}
-        {filter !== "pending" && (filteredRsvps.length === 0 ? (
+        {filter !== "pending" && (filteredRsvps.length === 0 && searchPendingOverlay.length === 0 ? (
           <div className="text-center py-16 text-white/20">
             {searchQuery ? "No matching guests found." : "No responses yet"}
           </div>
         ) : (
           <div className="grid gap-3">
+            {searchPendingOverlay.map((g, i) => (
+              <motion.div key={`pending-${g.name}-${i}`} layout
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04 }}
+                className="bg-white/3 border border-white/8 rounded-xl p-4 flex items-center gap-4">
+                <div className="w-2.5 h-2.5 rounded-full flex-shrink-0 bg-yellow-400/60" />
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-white">{g.name}</p>
+                </div>
+                <span className="text-xs px-2.5 py-1 rounded-full font-medium flex-shrink-0 bg-yellow-400/15 text-yellow-400">
+                  Hasn't replied
+                </span>
+              </motion.div>
+            ))}
             {filteredRsvps.map((rsvp, i) => (
               <motion.div key={rsvp.id} layout
                 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
