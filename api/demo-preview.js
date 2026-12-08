@@ -59,6 +59,12 @@ const THEMES = {
     image: "demo-og-dashboard.png",
     kind: "dashboard",
   },
+  9: {
+    path: "/demo6",
+    name: "Blossom & Seal",
+    description: "A romantic heirloom digital wedding invitation with hand-drawn floral sprigs, a gold wax-seal motif, cinematic video, music, and RSVP tracking. Preview the Blossom & Seal template.",
+    image: "demo-og-dark-luxury.png",
+  },
 }
 
 export default async function handler(req, res) {

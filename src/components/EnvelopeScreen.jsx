@@ -8,15 +8,16 @@ const ENVELOPE_VIDEO = {
   white:    "/WhiteEnvelope.mp4",
   creamy:   "/CreamyEnvelope.mp4",
   burgundy: "/BurgundyEnvelope.mp4",
+  blossom:  "/BlossomSealEnvelope.mp4",
 }
 const ENVELOPE_BG = {
-  black: "#0c0b09", white: "#f0ede8", creamy: "#e8d4a0", burgundy: "#2a0a10",
+  black: "#0c0b09", white: "#f0ede8", creamy: "#e8d4a0", burgundy: "#2a0a10", blossom: "#f2e9d8",
 }
 const ENVELOPE_TEXT_DEAR = {
-  black: "rgba(255,255,255,0.65)", white: "rgba(40,30,20,0.75)", creamy: "rgba(60,40,10,0.80)", burgundy: "rgba(255,255,255,0.75)",
+  black: "rgba(255,255,255,0.65)", white: "rgba(40,30,20,0.75)", creamy: "rgba(60,40,10,0.80)", burgundy: "rgba(255,255,255,0.75)", blossom: "rgba(60,48,30,0.80)",
 }
 const ENVELOPE_TEXT_TAP = {
-  black: "rgba(255,255,255,0.4)", white: "rgba(40,30,20,0.4)", creamy: "rgba(60,40,10,0.4)", burgundy: "rgba(255,255,255,0.45)",
+  black: "rgba(255,255,255,0.4)", white: "rgba(40,30,20,0.4)", creamy: "rgba(60,40,10,0.4)", burgundy: "rgba(255,255,255,0.45)", blossom: "rgba(60,48,30,0.45)",
 }
 
 export default function EnvelopeScreen({ guestName, onOpen, onVideoEnd, ar, setLang, envelopeColor = "black" }) {
