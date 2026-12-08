@@ -59,12 +59,6 @@ const THEMES = {
     image: "demo-og-dashboard.png",
     kind: "dashboard",
   },
-  9: {
-    path: "/demo6",
-    name: "Ivory & Ink",
-    description: "A modern minimalist digital wedding invitation in ivory and ink, with clean typography, cinematic video, music, and RSVP tracking. Preview the Ivory & Ink template.",
-    image: "demo-og-dark-luxury.png",
-  },
 }
 
 export default async function handler(req, res) {
