@@ -2878,8 +2878,8 @@ export default function Admin() {
   const totalPersons = weddingRsvps.filter(r => r.attending).reduce((sum, r) => sum + (r.persons || 1), 0)
 
   const packageColor = { bronze: "#cd7f32", silver: "#c9a96e", gold: "#ffd700" }
-  const templateIcon = { dark: "🌑", botanical: "🌿", rosegold: "🌸", sand: "🏺", premiere: "🎬", birthday: "🎂", occasion: "✨" }
-  const templateName = { dark: "Dark Luxury", botanical: "Botanical", rosegold: "Rose Gold", sand: "Cinematic Sand & Seal", premiere: "Premiere", birthday: "Golden Soirée", occasion: "The Occasion" }
+  const templateIcon = { dark: "🌑", botanical: "🌿", rosegold: "🌸", sand: "🏺", premiere: "🎬", ivory: "⚪", birthday: "🎂", occasion: "✨" }
+  const templateName = { dark: "Dark Luxury", botanical: "Botanical", rosegold: "Rose Gold", sand: "Cinematic Sand & Seal", premiere: "Premiere", ivory: "Ivory & Ink", birthday: "Golden Soirée", occasion: "The Occasion" }
 
   const filteredRsvps = weddingRsvps.filter(r => rsvpFilter === "all" ? true : rsvpFilter === "attending" ? r.attending : !r.attending)
 
@@ -3451,7 +3451,7 @@ export default function Admin() {
                       <div className="mb-6">
                         <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">Template</label>
                         <div className="flex gap-2 flex-wrap">
-                          {["dark", "botanical", "rosegold", "sand", "premiere"].map(id => {
+                          {["dark", "botanical", "rosegold", "sand", "premiere", "ivory"].map(id => {
                             const tmplLocked = plannerForm.package === "bronze" && id !== "dark"
                             return (
                               <button key={id} disabled={tmplLocked} onClick={() => setPlannerForm(f => ({ ...f, template: id }))}
