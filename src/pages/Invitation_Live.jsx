@@ -2,11 +2,11 @@ import { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
 import { doc, getDoc } from "firebase/firestore"
 import { db } from "../firebase"
-import Invitation from "./Invitation"
-import Invitation2 from "./Invitation2"
-import Invitation3 from "./Invitation3"
-import Invitation4 from "./Invitation4"
-import Invitation5 from "./Invitation5"
+import DarkLuxury from "./DarkLuxury"
+import GardenRomance from "./GardenRomance"
+import RoseGoldBlush from "./RoseGoldBlush"
+import CinematicSandSeal from "./CinematicSandSeal"
+import Premiere from "./Premiere"
 import Birthday from "./Birthday"
 import Occasion from "./Occasion"
 
@@ -67,10 +67,10 @@ export default function Invitation_Live() {
   if (template === "birthday") return <Birthday override={data} />
   if (template === "occasion") return <Occasion override={data} />
   if (tier !== "bronze") {
-    if (template === "botanical") return <Invitation2 override={data} />
-    if (template === "rosegold") return <Invitation3 override={data} />
-    if (template === "sand") return <Invitation4 override={data} />
-    if (template === "premiere") return <Invitation5 override={data} />
+    if (template === "botanical") return <GardenRomance override={data} />
+    if (template === "rosegold") return <RoseGoldBlush override={data} />
+    if (template === "sand") return <CinematicSandSeal override={data} />
+    if (template === "premiere") return <Premiere override={data} />
   }
-  return <Invitation override={data} />
+  return <DarkLuxury override={data} />
 }

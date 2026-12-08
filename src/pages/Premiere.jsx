@@ -56,7 +56,7 @@ const timeline = [
   { time: "11:00 PM", label: "After Party", icon: "🥳", desc: "Dance the night away with us" },
 ]
 
-// ── Video URL type detection (mirrors Invitation4) ───────────────────────────
+// ── Video URL type detection (mirrors CinematicSandSeal) ───────────────────────────
 const getYouTubeId = url => {
   if (!url) return null
   const m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([^&?/\s]+)/)
@@ -309,7 +309,7 @@ function CalendarSection({ WEDDING, ar }) {
   )
 }
 
-export default function Invitation5({ override = null }) {
+export default function Premiere({ override = null }) {
   const WEDDING = override ? { ...DEFAULT_WEDDING, ...override } : DEFAULT_WEDDING
   const GOLD = WEDDING.accentColor || "#e0b589"
   const tier = (WEDDING.package || "gold").toLowerCase().includes("gold") ? "gold"

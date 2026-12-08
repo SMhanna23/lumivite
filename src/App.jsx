@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react"
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import Landing from "./pages/Landing"
-import Invitation from "./pages/Invitation"
-import Invitation2 from "./pages/Invitation2"
-import Invitation3 from "./pages/Invitation3"
-import Invitation4 from "./pages/Invitation4"
-import Invitation5 from "./pages/Invitation5"
+import DarkLuxury from "./pages/DarkLuxury"
+import GardenRomance from "./pages/GardenRomance"
+import RoseGoldBlush from "./pages/RoseGoldBlush"
+import CinematicSandSeal from "./pages/CinematicSandSeal"
+import Premiere from "./pages/Premiere"
 import Birthday from "./pages/Birthday"
 import Occasion from "./pages/Occasion"
 import Invitation_Live from "./pages/Invitation_Live"
@@ -92,11 +92,11 @@ export default function App() {
       <PixelPageView />
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/demo" element={<Invitation />} />
-        <Route path="/demo2" element={<Invitation2 />} />
-        <Route path="/demo3" element={<Invitation3 />} />
-        <Route path="/demo4" element={<Invitation4 />} />
-        <Route path="/demo5" element={<Invitation5 />} />
+        <Route path="/demo" element={<DarkLuxury />} />
+        <Route path="/demo2" element={<GardenRomance />} />
+        <Route path="/demo3" element={<RoseGoldBlush />} />
+        <Route path="/demo4" element={<CinematicSandSeal />} />
+        <Route path="/demo5" element={<Premiere />} />
         <Route path="/demo-birthday" element={<Birthday />} />
         <Route path="/demo-occasion" element={<Occasion />} />
         <Route path="/i/:slug" element={<Invitation_Live />} />

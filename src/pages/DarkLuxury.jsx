@@ -110,7 +110,7 @@ function getYouTubeId(url) {
   return m ? m[1] : null
 }
 
-export default function Invitation({ override = null }) {
+export default function DarkLuxury({ override = null }) {
   const WEDDING = override ? { ...DEFAULT_WEDDING, ...override } : DEFAULT_WEDDING
   const accentRgb = hexToRgbChannels(WEDDING.accentColor || "#c9a96e")
   const tier = (WEDDING.package || "gold").toLowerCase().includes("gold") ? "gold"

@@ -1022,7 +1022,7 @@ function RSVPScreen({ w, ar, setLang, onReplay }) {
 }
 
 // ── MAIN ─────────────────────────────────────────────────────────────────────
-export default function Invitation4({ override = null }) {
+export default function CinematicSandSeal({ override = null }) {
   const W = override ? { ...DEFAULT_WEDDING, ...override } : DEFAULT_WEDDING
   const tier = (W.package || "gold").toLowerCase().includes("gold") ? "gold"
              : (W.package || "").toLowerCase().includes("silver") ? "silver"
