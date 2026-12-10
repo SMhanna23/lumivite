@@ -7,7 +7,6 @@ import GardenRomance from "./GardenRomance"
 import RoseGoldBlush from "./RoseGoldBlush"
 import CinematicSandSeal from "./CinematicSandSeal"
 import Premiere from "./Premiere"
-import BlossomSeal from "./BlossomSeal"
 import Birthday from "./Birthday"
 import Occasion from "./Occasion"
 
@@ -72,7 +71,6 @@ export default function Invitation_Live() {
     if (template === "rosegold") return <RoseGoldBlush override={data} />
     if (template === "sand") return <CinematicSandSeal override={data} />
     if (template === "premiere") return <Premiere override={data} />
-    if (template === "blossom") return <BlossomSeal override={data} />
   }
   return <DarkLuxury override={data} />
 }

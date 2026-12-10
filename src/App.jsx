@@ -6,7 +6,6 @@ import GardenRomance from "./pages/GardenRomance"
 import RoseGoldBlush from "./pages/RoseGoldBlush"
 import CinematicSandSeal from "./pages/CinematicSandSeal"
 import Premiere from "./pages/Premiere"
-import BlossomSeal from "./pages/BlossomSeal"
 import Birthday from "./pages/Birthday"
 import Occasion from "./pages/Occasion"
 import Invitation_Live from "./pages/Invitation_Live"
@@ -98,7 +97,6 @@ export default function App() {
         <Route path="/demo3" element={<RoseGoldBlush />} />
         <Route path="/demo4" element={<CinematicSandSeal />} />
         <Route path="/demo5" element={<Premiere />} />
-        <Route path="/demo6" element={<BlossomSeal />} />
         <Route path="/demo-birthday" element={<Birthday />} />
         <Route path="/demo-occasion" element={<Occasion />} />
         <Route path="/i/:slug" element={<Invitation_Live />} />
