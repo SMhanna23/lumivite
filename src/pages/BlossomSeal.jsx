@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import EnvelopeScreen from "../components/EnvelopeScreen"
 import ChristmasVibes from "../components/ChristmasVibes"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
 import { useSearchParams } from "react-router-dom"
@@ -9,7 +9,7 @@ import { formatArabicDate, toArabicDigits, toArabicTime, personsLabelAr } from "
 
 const COUNTDOWN_LABELS_AR = { days: "أيام", hours: "ساعات", mins: "دقائق", secs: "ثواني" }
 const GOLD = "#c9a96e"
-const WINE = "#4a1420"
+const FOREST = "#2c4432"
 const CREAM = "#f6efe0"
 
 function hexToRgbChannels(hex) {
@@ -19,37 +19,35 @@ function hexToRgbChannels(hex) {
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`
 }
 
-// ── Hand-drawn, self-drawing illustrations matching the envelope's florals, ribbon & wax seal ──
-
-function Blossom({ cx, cy, r = 6, color = "#fff" }) {
+// Full-bleed illustrated background: slow Ken Burns zoom + scroll parallax drift,
+// with a tinted overlay so text stays legible over real artwork.
+function IllustratedBG({ src, overlay }) {
+  const ref = useRef(null)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] })
+  const y = useTransform(scrollYProgress, [0, 1], ["-10%", "10%"])
   return (
-    <g>
-      {Array.from({ length: 5 }).map((_, i) => {
-        const angle = (i * 72 * Math.PI) / 180
-        const px = cx + Math.cos(angle) * r * 0.65
-        const py = cy + Math.sin(angle) * r * 0.65
-        return <ellipse key={i} cx={px} cy={py} rx={r * 0.55} ry={r * 0.8} fill={color} opacity="0.95"
-          transform={`rotate(${i * 72} ${px} ${py})`} />
-      })}
-      <circle cx={cx} cy={cy} r={r * 0.3} fill={GOLD} />
-    </g>
+    <div ref={ref} className="absolute inset-0 overflow-hidden">
+      <motion.div className="absolute inset-0" style={{ y }}>
+        <motion.img src={src} alt="" className="w-full h-full object-cover"
+          initial={{ scale: 1.05 }} animate={{ scale: 1.2 }}
+          transition={{ duration: 22, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }} />
+      </motion.div>
+      <div className="absolute inset-0" style={{ background: overlay }} />
+    </div>
   )
 }
 
-function FloralSprig({ flip = false, width = 90, height = 110, stem = "#8a9574", bloom = "#fff" }) {
+// Drifting gold sparkles for continuous ambient motion
+function Sparkles({ count = 12 }) {
+  const seeds = useRef(Array.from({ length: count }).map(() => ({ left: Math.random() * 100, delay: Math.random() * 12, dur: 9 + Math.random() * 10 })))
   return (
-    <svg width={width} height={height} viewBox="0 0 90 110" fill="none"
-      style={{ transform: flip ? "scaleX(-1)" : "none" }}>
-      <path d="M10,105 C 20,80 14,55 30,35 C 42,20 38,10 50,2" stroke={stem} strokeWidth="1.4" fill="none" strokeLinecap="round" />
-      <path d="M18,85 C 28,80 32,72 30,62" stroke={stem} strokeWidth="1.2" fill="none" strokeLinecap="round" />
-      <path d="M26,52 C 34,48 38,42 36,34" stroke={stem} strokeWidth="1.2" fill="none" strokeLinecap="round" />
-      <ellipse cx="22" cy="90" rx="7" ry="3.2" fill={stem} opacity="0.7" transform="rotate(-30 22 90)" />
-      <ellipse cx="33" cy="58" rx="6" ry="2.8" fill={stem} opacity="0.7" transform="rotate(-20 33 58)" />
-      <Blossom cx={16} cy={100} r={7} color={bloom} />
-      <Blossom cx={30} cy={64} r={6} color={bloom} />
-      <Blossom cx={38} cy={32} r={6.5} color={bloom} />
-      <Blossom cx={49} cy={10} r={5.5} color={bloom} />
-    </svg>
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {seeds.current.map((s, i) => (
+        <motion.span key={i} className="absolute rounded-full" style={{ width: 3, height: 3, background: GOLD, left: `${s.left}%`, bottom: 0 }}
+          animate={{ y: ["0%", "-115vh"], opacity: [0, 0.9, 0] }}
+          transition={{ duration: s.dur, repeat: Infinity, delay: s.delay, ease: "linear" }} />
+      ))}
+    </div>
   )
 }
 
@@ -64,64 +62,7 @@ function WaxSeal({ size = 64, ringColor = GOLD }) {
   )
 }
 
-// A wide decorative ribbon sash that draws itself in across the hero
-function RibbonBanner({ color = CREAM, width = 240, height = 46 }) {
-  return (
-    <svg width={width} height={height} viewBox="0 0 240 46" fill="none">
-      <motion.path d="M0,23 Q30,3 60,23 Q90,43 120,23 Q150,3 180,23 Q210,43 240,23"
-        stroke={color} strokeWidth="1.3" opacity="0.85"
-        initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }}
-        transition={{ duration: 1.8, ease: "easeInOut" }} />
-    </svg>
-  )
-}
-
-// Two swans, necks curved toward each other — drawn stroke by stroke on scroll into view
-function SwanPair({ color = WINE, width = 170, height = 92 }) {
-  const swan = "M8,70 C2,50 10,28 32,24 C40,22 44,14 40,6 C48,8 52,18 46,26 C60,22 74,32 72,50 C70,66 56,74 40,72 C26,74 14,74 8,70 Z"
-  return (
-    <svg width={width} height={height} viewBox="0 0 170 92" fill="none">
-      <motion.path d={swan} stroke={color} strokeWidth="1.6"
-        initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }}
-        transition={{ duration: 1.6, ease: "easeInOut" }} />
-      <circle cx="42" cy="9" r="1.6" fill={color} />
-      <g transform="translate(170,0) scale(-1,1)">
-        <motion.path d={swan} stroke={color} strokeWidth="1.6"
-          initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }}
-          transition={{ duration: 1.6, ease: "easeInOut", delay: 0.3 }} />
-        <circle cx="42" cy="9" r="1.6" fill={color} />
-      </g>
-    </svg>
-  )
-}
-
-// A simple symmetric venue facade sketch, framed in an oval
-function VenueSketch({ color = CREAM, size = 150 }) {
-  const d = "M18,100 L18,54 L75,18 L132,54 L132,100 Z M40,100 L40,68 L60,68 L60,100 M90,100 L90,68 L110,68 L110,100 M75,18 L75,4 M68,4 L82,4"
-  return (
-    <div className="rounded-full flex items-center justify-center" style={{ width: size, height: size, border: `2px solid ${GOLD}70`, boxShadow: `0 0 0 6px transparent` }}>
-      <svg width={size * 0.72} height={size * 0.72} viewBox="0 0 150 110" fill="none">
-        <motion.path d={d} stroke={color} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round"
-          initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }}
-          transition={{ duration: 2, ease: "easeInOut" }} />
-      </svg>
-    </div>
-  )
-}
-
-// A place-setting scene — candle, goblet, cake, plate — for the timeline section
-function TableSetting({ color = CREAM, width = 260, height = 66 }) {
-  const d = "M0,58 L260,58 M30,52 Q30,28 40,14 Q50,28 50,52 M78,16 A11,11 0 1 0 78.1,16 M76,27 L80,27 L80,52 L76,52 Z M138,8 L138,52 M128,8 L148,8 M188,52 L188,18 L208,18 L208,52 Z M228,22 Q244,12 244,32 Q244,44 228,44 Z"
-  return (
-    <svg width={width} height={height} viewBox="0 0 260 66" fill="none">
-      <motion.path d={d} stroke={color} strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round"
-        initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }}
-        transition={{ duration: 2.2, ease: "easeInOut" }} />
-    </svg>
-  )
-}
-
-// Lace-scallop seam between two full-bleed color blocks, with small pearl dots
+// Lace-scallop seam between two full-bleed blocks, with small pearl dots
 function ScallopSeam({ from, to }) {
   const n = 14, w = 100 / n
   let d = "M0,0 "
@@ -131,7 +72,7 @@ function ScallopSeam({ from, to }) {
   }
   d += "L100,0 L0,0 Z"
   return (
-    <div style={{ background: from, lineHeight: 0 }}>
+    <div className="relative" style={{ background: from, lineHeight: 0 }}>
       <svg viewBox="0 0 100 22" preserveAspectRatio="none" style={{ width: "100%", height: 26, display: "block" }}>
         <path d={d} fill={to} />
         {Array.from({ length: n }).map((_, i) => (
@@ -198,8 +139,8 @@ function Countdown({ targetDate, ar }) {
     <div className="flex gap-4 justify-center">
       {Object.entries(time).map(([label, val]) => (
         <div key={label} className="flex flex-col items-center">
-          <div className="w-14 h-14 rounded-full border flex items-center justify-center text-lg font-light"
-            style={{ borderColor: `${CREAM}50`, background: `${CREAM}0d`, color: CREAM }}>
+          <div className="w-14 h-14 rounded-full border flex items-center justify-center text-lg font-light backdrop-blur-sm"
+            style={{ borderColor: `${CREAM}50`, background: "rgba(255,255,255,0.08)", color: CREAM }}>
             {ar ? toArabicDigits(String(val).padStart(2, "0")) : String(val).padStart(2, "0")}
           </div>
           <span className="text-[10px] mt-2 uppercase tracking-[0.25em]" style={{ color: `${CREAM}90` }}>{ar ? COUNTDOWN_LABELS_AR[label] : label}</span>
@@ -341,33 +282,33 @@ export default function BlossomSeal({ override = null }) {
     }
   }
 
-  const registrySection = tier === "gold" && !hideGifts && WEDDING.registry?.length > 0 && <section className="py-20 px-6 max-w-2xl mx-auto relative" style={{ background: CREAM, color: WINE }}>
+  const registrySection = tier === "gold" && !hideGifts && WEDDING.registry?.length > 0 && <section className="py-20 px-6 max-w-2xl mx-auto relative" style={{ background: CREAM, color: FOREST }}>
     <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
       <p className="tracking-[0.35em] text-xs uppercase text-center mb-3" style={{ color: GOLD }}>{ar ? "بكل محبة" : "With Love"}</p>
       <h2 className="font-light text-center mb-4" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: ar ? "2rem" : "2.4rem" }}>
         {ar ? "قائمة الهدايا" : "Gift Registry"}
       </h2>
-      <p className={`text-sm mb-12 whitespace-pre-line ${ar ? "text-right" : "text-left"}`} style={{ color: `${WINE}99` }}>{ar ? "وجودكم معنا هو أجمل هدية! لمن يرغب تتوفر قائمة الهدايا :" : (WEDDING.registrySubtitle || "Your presence is our greatest gift. If you wish to honor us further:")}</p>
+      <p className={`text-sm mb-12 whitespace-pre-line ${ar ? "text-right" : "text-left"}`} style={{ color: `${FOREST}99` }}>{ar ? "وجودكم معنا هو أجمل هدية! لمن يرغب تتوفر قائمة الهدايا :" : (WEDDING.registrySubtitle || "Your presence is our greatest gift. If you wish to honor us further:")}</p>
       <div className="grid gap-3">
         {WEDDING.registry.map((item, i) => (
           <motion.div key={i} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} viewport={{ once: true }}>
             {(item.name === "Wish Money" || item.name === "Whish Money") ? (
               <div className="p-5 rounded-2xl border" style={{ borderColor: `${GOLD}40` }}>
                 <div className="flex items-center gap-3 mb-3"><div className="w-10 h-10 rounded-xl overflow-hidden flex-shrink-0"><img src="/whish-money-logo.png" alt="Whish Money" className="w-full h-full object-cover scale-125" /></div><p className="font-medium">Whish Money</p></div>
-                {item.acc && <div className="flex items-center justify-between py-2 border-t" style={{ borderColor: `${GOLD}25` }}><span className="text-xs font-mono" style={{ color: `${WINE}80` }}>Acc# {item.acc}</span><button onClick={() => copyToClipboard(item.acc, "wish-acc")} className="text-xs rounded-full px-3 py-1 border transition" style={{ color: GOLD, borderColor: `${GOLD}50` }}>{copiedKey === "wish-acc" ? (ar ? "تم النسخ!" : "Copied!") : (ar ? "نسخ" : "Copy")}</button></div>}
-                {item.phone && <div className="flex items-center justify-between py-2 border-t" style={{ borderColor: `${GOLD}25` }}><span className="text-xs font-mono" style={{ color: `${WINE}80` }}>{item.phone}</span><button onClick={() => copyToClipboard(item.phone, "wish-phone")} className="text-xs rounded-full px-3 py-1 border transition" style={{ color: GOLD, borderColor: `${GOLD}50` }}>{copiedKey === "wish-phone" ? (ar ? "تم النسخ!" : "Copied!") : (ar ? "نسخ" : "Copy")}</button></div>}
+                {item.acc && <div className="flex items-center justify-between py-2 border-t" style={{ borderColor: `${GOLD}25` }}><span className="text-xs font-mono" style={{ color: `${FOREST}80` }}>Acc# {item.acc}</span><button onClick={() => copyToClipboard(item.acc, "wish-acc")} className="text-xs rounded-full px-3 py-1 border transition" style={{ color: GOLD, borderColor: `${GOLD}50` }}>{copiedKey === "wish-acc" ? (ar ? "تم النسخ!" : "Copied!") : (ar ? "نسخ" : "Copy")}</button></div>}
+                {item.phone && <div className="flex items-center justify-between py-2 border-t" style={{ borderColor: `${GOLD}25` }}><span className="text-xs font-mono" style={{ color: `${FOREST}80` }}>{item.phone}</span><button onClick={() => copyToClipboard(item.phone, "wish-phone")} className="text-xs rounded-full px-3 py-1 border transition" style={{ color: GOLD, borderColor: `${GOLD}50` }}>{copiedKey === "wish-phone" ? (ar ? "تم النسخ!" : "Copied!") : (ar ? "نسخ" : "Copy")}</button></div>}
                 {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs px-3 py-1 rounded-full border" style={{ color: GOLD, borderColor: `${GOLD}50` }}>Visit →</a>}
               </div>
             ) : item.name === "Bank Transfer" ? (
               <div className="p-5 rounded-2xl border" style={{ borderColor: `${GOLD}40` }}>
-                <div className="flex items-center gap-3 mb-3"><div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0" style={{ background: `${GOLD}1a` }}>🏦</div><div><p className="font-medium">{ar ? "تحويل بنكي" : "Bank Transfer"}</p>{item.beneficiary && <p className="text-xs" style={{ color: `${WINE}70` }}>{item.beneficiary}</p>}</div></div>
-                {(item.iban || item.desc) && <div className="flex items-center justify-between py-2 border-t" style={{ borderColor: `${GOLD}25` }}><span className="text-xs font-mono" style={{ color: `${WINE}80` }}>{item.iban || item.desc?.replace("iban: ", "")}</span><button onClick={() => copyToClipboard(item.iban || item.desc?.replace("iban: ", ""), "bank-iban")} className="text-xs rounded-full px-3 py-1 border transition" style={{ color: GOLD, borderColor: `${GOLD}50` }}>{copiedKey === "bank-iban" ? (ar ? "تم النسخ!" : "Copied!") : (ar ? "نسخ" : "Copy")}</button></div>}
-                {item.bic && <div className="flex items-center justify-between py-2 border-t" style={{ borderColor: `${GOLD}25` }}><span className="text-xs" style={{ color: `${WINE}80` }}>BIC/Swift: <span className="font-mono">{item.bic}</span></span><button onClick={() => copyToClipboard(item.bic, "bank-bic")} className="text-xs rounded-full px-3 py-1 border transition" style={{ color: GOLD, borderColor: `${GOLD}50` }}>{copiedKey === "bank-bic" ? (ar ? "تم النسخ!" : "Copied!") : (ar ? "نسخ" : "Copy")}</button></div>}
+                <div className="flex items-center gap-3 mb-3"><div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0" style={{ background: `${GOLD}1a` }}>🏦</div><div><p className="font-medium">{ar ? "تحويل بنكي" : "Bank Transfer"}</p>{item.beneficiary && <p className="text-xs" style={{ color: `${FOREST}70` }}>{item.beneficiary}</p>}</div></div>
+                {(item.iban || item.desc) && <div className="flex items-center justify-between py-2 border-t" style={{ borderColor: `${GOLD}25` }}><span className="text-xs font-mono" style={{ color: `${FOREST}80` }}>{item.iban || item.desc?.replace("iban: ", "")}</span><button onClick={() => copyToClipboard(item.iban || item.desc?.replace("iban: ", ""), "bank-iban")} className="text-xs rounded-full px-3 py-1 border transition" style={{ color: GOLD, borderColor: `${GOLD}50` }}>{copiedKey === "bank-iban" ? (ar ? "تم النسخ!" : "Copied!") : (ar ? "نسخ" : "Copy")}</button></div>}
+                {item.bic && <div className="flex items-center justify-between py-2 border-t" style={{ borderColor: `${GOLD}25` }}><span className="text-xs" style={{ color: `${FOREST}80` }}>BIC/Swift: <span className="font-mono">{item.bic}</span></span><button onClick={() => copyToClipboard(item.bic, "bank-bic")} className="text-xs rounded-full px-3 py-1 border transition" style={{ color: GOLD, borderColor: `${GOLD}50` }}>{copiedKey === "bank-bic" ? (ar ? "تم النسخ!" : "Copied!") : (ar ? "نسخ" : "Copy")}</button></div>}
               </div>
             ) : item.link ? (
               <a href={item.link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-5 p-5 rounded-2xl border hover:bg-[#c9a96e0d] transition group" style={{ borderColor: `${GOLD}40` }}>
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" style={{ background: `${GOLD}1a` }}>{item.icon}</div>
-                <div className="flex-1 text-left"><p className="font-medium">{item.name}</p><p className="text-sm" style={{ color: `${WINE}80` }}>{ar ? item.descAr : item.desc}</p></div>
+                <div className="flex-1 text-left"><p className="font-medium">{item.name}</p><p className="text-sm" style={{ color: `${FOREST}80` }}>{ar ? item.descAr : item.desc}</p></div>
                 <span className="text-sm opacity-0 group-hover:opacity-100 transition" style={{ color: GOLD }}>→</span>
               </a>
             ) : null}
@@ -409,7 +350,7 @@ export default function BlossomSeal({ override = null }) {
           <motion.button onClick={toggleMusic}
             initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1 }}
             className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full flex items-center justify-center shadow-xl text-xl transition"
-            style={{ background: "#fffaf0", border: `1px solid ${GOLD}50`, color: WINE }}>
+            style={{ background: "#fffaf0", border: `1px solid ${GOLD}50`, color: FOREST }}>
             {playing ? "⏸" : "🎵"}
           </motion.button>
         )}
@@ -421,60 +362,59 @@ export default function BlossomSeal({ override = null }) {
           {ar ? "EN" : "عربي"}
         </motion.button>
 
-        {/* ── Hero — full-bleed wine, ribbon banner + names ── */}
-        <section className="relative min-h-screen !min-h-[100dvh] flex flex-col items-center justify-center px-6 text-center overflow-hidden" style={{ background: WINE }}>
-          <div className="absolute top-0 left-0 pointer-events-none opacity-70"><FloralSprig stem={GOLD} bloom={CREAM} /></div>
-          <div className="absolute top-0 right-0 pointer-events-none opacity-70"><FloralSprig flip stem={GOLD} bloom={CREAM} /></div>
+        {/* ── Hero — real illustrated swan-pond artwork, Ken Burns + parallax + sparkles ── */}
+        <section className="relative min-h-screen !min-h-[100dvh] flex flex-col items-center justify-center px-6 text-center overflow-hidden">
+          <IllustratedBG src="/SwansRibbonPlate.jpg" overlay="linear-gradient(to bottom, rgba(20,30,22,0.55) 0%, rgba(20,30,22,0.35) 40%, rgba(20,30,22,0.75) 100%)" />
+          <Sparkles />
           <motion.div className="relative z-10 max-w-lg" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.1 }}>
-            <div className="flex justify-center mb-2"><RibbonBanner /></div>
             <p className="tracking-[0.4em] text-xs uppercase mb-6" style={{ color: GOLD }}>{ar ? "نحتفل بزفافنا" : "We're Getting Married"}</p>
-            <h1 className="mb-1" style={{ fontFamily: namesFont, fontSize: namesFontSize, fontWeight: 400, color: CREAM }}>{ar ? WEDDING.groomAr : WEDDING.groom}</h1>
+            <h1 className="mb-1" style={{ fontFamily: namesFont, fontSize: namesFontSize, fontWeight: 400, color: CREAM, textShadow: "0 2px 16px rgba(0,0,0,0.6)" }}>{ar ? WEDDING.groomAr : WEDDING.groom}</h1>
             <p className="text-2xl mb-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: GOLD }}>&</p>
-            <h1 className="mb-8" style={{ fontFamily: namesFont, fontSize: namesFontSize, fontWeight: 400, color: CREAM }}>{ar ? WEDDING.brideAr : WEDDING.bride}</h1>
-            <p className="tracking-[0.2em] uppercase mb-2" style={{ fontSize: subtextSize, fontWeight: subtextWeight, color: `${CREAM}d0` }}>
+            <h1 className="mb-8" style={{ fontFamily: namesFont, fontSize: namesFontSize, fontWeight: 400, color: CREAM, textShadow: "0 2px 16px rgba(0,0,0,0.6)" }}>{ar ? WEDDING.brideAr : WEDDING.bride}</h1>
+            <p className="tracking-[0.2em] uppercase mb-2" style={{ fontSize: subtextSize, fontWeight: subtextWeight, color: `${CREAM}e0` }}>
               {ar ? formatArabicDate(new Date(WEDDING.date)) : new Date(WEDDING.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
             </p>
-            <p className="mb-10" style={{ fontSize: subtextSize, fontWeight: subtextWeight, color: `${CREAM}90` }}>
+            <p className="mb-10" style={{ fontSize: subtextSize, fontWeight: subtextWeight, color: `${CREAM}b0` }}>
               {ar ? (WEDDING.venueAr || WEDDING.venue) : WEDDING.venue}
             </p>
             <Countdown targetDate={WEDDING.date} ar={ar} />
           </motion.div>
           <motion.div className="absolute bottom-6 left-1/2 flex flex-col items-center gap-2 z-10"
             initial={{ x: "-50%" }} animate={{ x: "-50%", y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 2 }}>
-            <span className="text-xs font-medium tracking-[0.3em]" style={{ color: `${CREAM}70` }}>SCROLL</span>
+            <span className="text-xs font-medium tracking-[0.3em]" style={{ color: `${CREAM}90` }}>SCROLL</span>
             <div className="w-px h-10" style={{ background: `linear-gradient(to bottom, ${GOLD}80, transparent)` }} />
           </motion.div>
         </section>
 
-        <ScallopSeam from={WINE} to={CREAM} />
+        <ScallopSeam from={FOREST} to={CREAM} />
 
-        {/* ── Quote + Parents — cream, swan pair ── */}
-        <section className="py-16 px-6 text-center max-w-2xl mx-auto relative" style={{ background: CREAM, color: WINE }}>
-          <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} transition={{ duration: 1 }} viewport={{ once: true }}>
-            <div className="flex justify-center mb-6"><SwanPair /></div>
+        {/* ── Quote + Parents — real floral herbarium plate, cream tint ── */}
+        <section className="py-16 px-6 text-center max-w-2xl mx-auto relative overflow-hidden">
+          <IllustratedBG src="/HerbariumFlowers.jpg" overlay="rgba(246,239,224,0.82)" />
+          <motion.div className="relative z-10" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} transition={{ duration: 1 }} viewport={{ once: true }}>
             {!WEDDING.hideQuote && (
               <div className="mb-10">
-                <p className="text-xl md:text-2xl leading-relaxed" style={{ fontFamily: ar ? "'Noto Naskh Arabic', serif" : "'Cormorant Garamond', serif", fontStyle: "italic", color: `${WINE}d0` }}>"{ar ? WEDDING.quoteAr : WEDDING.quote}"</p>
+                <p className="text-xl md:text-2xl leading-relaxed" style={{ fontFamily: ar ? "'Noto Naskh Arabic', serif" : "'Cormorant Garamond', serif", fontStyle: "italic", color: `${FOREST}d0` }}>"{ar ? WEDDING.quoteAr : WEDDING.quote}"</p>
                 {!WEDDING.hideQuoteRef && WEDDING.quoteRef && <p className={`text-xs mt-3 tracking-widest ${ar ? "text-left" : "text-right"}`} style={{ color: GOLD }}>— {ar ? (WEDDING.quoteRefAr || WEDDING.quoteRef) : WEDDING.quoteRef}</p>}
               </div>
             )}
             <div className="grid grid-cols-2 gap-4 mb-6">
               {(ar ? WEDDING.parentsAr : WEDDING.parents).map((p, i) => (
                 <motion.div key={i} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.15 }} viewport={{ once: true }}
-                  className="rounded-2xl px-4 py-6 text-center border" style={{ borderColor: `${GOLD}35` }}>
+                  className="rounded-2xl px-4 py-6 text-center border backdrop-blur-sm" style={{ borderColor: `${GOLD}35`, background: "rgba(255,255,255,0.4)" }}>
                   {!WEDDING.hideParentsLabel && <p className="text-[10px] tracking-[0.3em] uppercase mb-2" style={{ color: GOLD }}>{ar ? "عائلة" : "Mr. & Mrs."}</p>}
-                  <p className="font-light text-sm leading-relaxed" style={{ fontFamily: ar ? "'Noto Naskh Arabic', serif" : "inherit" }}>{p}</p>
+                  <p className="font-light text-sm leading-relaxed" style={{ fontFamily: ar ? "'Noto Naskh Arabic', serif" : "inherit", color: FOREST }}>{p}</p>
                 </motion.div>
               ))}
             </div>
-            <p className="text-sm italic" style={{ color: `${WINE}80` }}>{ar ? WEDDING.messageAr : WEDDING.message}</p>
+            <p className="text-sm italic" style={{ color: `${FOREST}99` }}>{ar ? WEDDING.messageAr : WEDDING.message}</p>
           </motion.div>
         </section>
 
-        <ScallopSeam from={CREAM} to={WINE} />
+        <ScallopSeam from={CREAM} to={FOREST} />
 
-        {/* ── Our Story — wine, oval-framed photo ── */}
-        {tier !== "bronze" && <section className="py-16 px-6 max-w-xl mx-auto relative text-center" style={{ background: WINE }}>
+        {/* ── Our Story — forest, oval-framed real couple photo ── */}
+        {tier !== "bronze" && <section className="py-16 px-6 max-w-xl mx-auto relative text-center" style={{ background: FOREST }}>
           <motion.div className="mb-8" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
             <p className="tracking-[0.35em] text-xs uppercase mb-3" style={{ color: GOLD }}>{ar ? "قبل الأبد" : "Before Forever"}</p>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: ar ? "2rem" : "2.4rem", fontWeight: 400, color: CREAM }}>
@@ -483,20 +423,21 @@ export default function BlossomSeal({ override = null }) {
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6 }} viewport={{ once: true }}
             className="relative mx-auto" style={{ width: "min(85%, 340px)" }}>
-            <div className="overflow-hidden" style={{ clipPath: "ellipse(50% 50% at 50% 50%)", aspectRatio: "0.8", border: `3px solid ${GOLD}`, boxShadow: `0 0 0 6px ${WINE}, 0 0 0 7px ${GOLD}50` }}>
+            <div className="overflow-hidden" style={{ clipPath: "ellipse(50% 50% at 50% 50%)", aspectRatio: "0.8", border: `3px solid ${GOLD}`, boxShadow: `0 0 0 6px ${FOREST}, 0 0 0 7px ${GOLD}50` }}>
               <img src={photos[0]} alt="moment 1" className="w-full h-full object-cover" />
             </div>
           </motion.div>
         </section>}
 
-        <ScallopSeam from={WINE} to={CREAM} />
+        <ScallopSeam from={FOREST} to={CREAM} />
 
-        {/* ── Houses — cream ── */}
+        {/* ── Houses — cream, real floral plate ── */}
         {!WEDDING.hideHouses && (WEDDING.houses?.groom?.name || WEDDING.houses?.bride?.name) && (
-          <section className="py-16 px-6 max-w-2xl mx-auto relative" style={{ background: CREAM, color: WINE }}>
-            <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
+          <section className="py-16 px-6 max-w-2xl mx-auto relative overflow-hidden">
+            <IllustratedBG src="/HerbariumFlowers.jpg" overlay="rgba(246,239,224,0.85)" />
+            <motion.div className="relative z-10" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
               <p className="tracking-[0.35em] text-xs uppercase text-center mb-3" style={{ color: GOLD }}>{ar ? "قبل الزفاف" : "Before We Begin"}</p>
-              <h2 className="text-center mb-10" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: ar ? "2rem" : "2.4rem", fontWeight: 400 }}>
+              <h2 className="text-center mb-10" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: ar ? "2rem" : "2.4rem", fontWeight: 400, color: FOREST }}>
                 {ar ? "منازل العروسين" : "Our Homes"}
               </h2>
               <div className="grid md:grid-cols-2 gap-6">
@@ -505,9 +446,9 @@ export default function BlossomSeal({ override = null }) {
                   { label: ar ? "مكان العروس" : "Meet the Bride", h: WEDDING.houses?.bride },
                 ].filter(x => x.h?.name).map((x, i) => (
                   <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.2 }} viewport={{ once: true }}
-                    className="p-6 text-center rounded-2xl border" style={{ borderColor: `${GOLD}35` }}>
+                    className="p-6 text-center rounded-2xl border backdrop-blur-sm" style={{ borderColor: `${GOLD}35`, background: "rgba(255,255,255,0.45)" }}>
                     <p className="text-xs tracking-widest uppercase mb-2" style={{ color: GOLD }}>{x.label}</p>
-                    <p className="font-medium mb-4">{ar ? (x.h.nameAr || x.h.name) : x.h.name}</p>
+                    <p className="font-medium mb-4" style={{ color: FOREST }}>{ar ? (x.h.nameAr || x.h.name) : x.h.name}</p>
                     {tier === "gold" && (
                       <a href={x.h.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.h.name)}`} target="_blank" rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 text-sm rounded-full px-4 py-2 border transition" style={{ color: GOLD, borderColor: `${GOLD}50` }}>
@@ -521,30 +462,30 @@ export default function BlossomSeal({ override = null }) {
           </section>
         )}
 
-        <ScallopSeam from={CREAM} to={WINE} />
+        <ScallopSeam from={CREAM} to={FOREST} />
 
-        {/* ── Venues — wine, venue sketch in oval frame ── */}
-        <section className="py-16 px-6 max-w-2xl mx-auto relative" style={{ background: WINE, color: CREAM }}>
-          <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
+        {/* ── Venues — forest, real ribbon/swan wreath artwork ── */}
+        <section className="py-16 px-6 max-w-2xl mx-auto relative overflow-hidden">
+          <IllustratedBG src="/RibbonSwansWreath.jpg" overlay="linear-gradient(to bottom, rgba(20,30,22,0.78) 0%, rgba(20,30,22,0.6) 50%, rgba(20,30,22,0.82) 100%)" />
+          <motion.div className="relative z-10" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
             <p className="tracking-[0.35em] text-xs uppercase text-center mb-3" style={{ color: GOLD }}>{ar ? "انضموا إلينا" : "Join Us"}</p>
-            <h2 className="text-center mb-8" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: ar ? "2rem" : "2.4rem", fontWeight: 400 }}>
+            <h2 className="text-center mb-10" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: ar ? "2rem" : "2.4rem", fontWeight: 400, color: CREAM }}>
               {ar ? "الاحتفال" : "The Celebration"}
             </h2>
-            <div className="flex justify-center mb-10"><VenueSketch /></div>
             <div className="grid md:grid-cols-2 gap-6">
               {WEDDING.venues.map((v, i) => {
                 if (i === 0 && WEDDING.hideCeremony) return null
                 return (
                   <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.2 }} viewport={{ once: true }}
-                    className="rounded-2xl overflow-hidden border" style={{ borderColor: `${GOLD}35` }}>
+                    className="rounded-2xl overflow-hidden border backdrop-blur-sm" style={{ borderColor: `${GOLD}40`, background: "rgba(0,0,0,0.15)" }}>
                     <div className="h-48 w-full overflow-hidden">
                       <img src={photos[i + 2] || photos[0]} alt={v.place} className="w-full h-full object-cover object-center" />
                     </div>
                     <div className="p-6 text-center">
                       <p className="text-xs tracking-widest uppercase mb-2" style={{ color: GOLD }}>{ar ? v.labelAr : v.label}</p>
-                      <p style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-xl font-light mb-1">{ar ? toArabicTime(v.time) : v.time}</p>
-                      <p className="font-medium mb-1">{ar ? (v.placeAr || v.place) : v.place}</p>
-                      <p className="text-sm mb-4" style={{ color: `${CREAM}90` }}>{ar ? (v.locationAr || v.location) : v.location}</p>
+                      <p style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-xl font-light mb-1" style={{ color: CREAM }}>{ar ? toArabicTime(v.time) : v.time}</p>
+                      <p className="font-medium mb-1" style={{ color: CREAM }}>{ar ? (v.placeAr || v.place) : v.place}</p>
+                      <p className="text-sm mb-4" style={{ color: `${CREAM}b0` }}>{ar ? (v.locationAr || v.location) : v.location}</p>
                       {tier === "gold" && (
                         <a href={v.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.place + " " + v.location)}`} target="_blank" rel="noopener noreferrer"
                           className="inline-flex items-center gap-2 text-sm rounded-full px-4 py-2 border transition" style={{ color: GOLD, borderColor: `${GOLD}50` }}>
@@ -559,9 +500,9 @@ export default function BlossomSeal({ override = null }) {
           </motion.div>
         </section>
 
-        <ScallopSeam from={WINE} to={CREAM} />
+        <ScallopSeam from={FOREST} to={CREAM} />
 
-        {/* ── Photos — cream, oval frames ── */}
+        {/* ── Photos — cream, oval frames of real couple photos ── */}
         {tier !== "bronze" && <section className="py-14 px-6 max-w-4xl mx-auto relative" style={{ background: CREAM }}>
           <div className="grid grid-cols-2 gap-8">
             {[photos[4], photos[5]].filter(Boolean).map((src, i) => (
@@ -573,22 +514,23 @@ export default function BlossomSeal({ override = null }) {
           </div>
         </section>}
 
-        <ScallopSeam from={CREAM} to={WINE} />
+        <ScallopSeam from={CREAM} to={FOREST} />
 
-        {/* ── Timeline — wine, table-setting scene + vertical list ── */}
-        {!WEDDING.hideTimeline && <section className="py-20 px-6 max-w-lg mx-auto relative" style={{ background: WINE, color: CREAM }}>
+        {/* ── Timeline — forest, clean for legibility ── */}
+        {!WEDDING.hideTimeline && <section className="py-20 px-6 max-w-lg mx-auto relative" style={{ background: FOREST, color: CREAM }}>
           <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
             <p className="tracking-[0.35em] text-xs uppercase text-center mb-3" style={{ color: GOLD }}>{ar ? "اليوم" : "The Day"}</p>
-            <h2 className="text-center mb-8" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: ar ? "2rem" : "2.4rem", fontWeight: 400 }}>
+            <h2 className="text-center mb-14" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: ar ? "2rem" : "2.4rem", fontWeight: 400 }}>
               {ar ? "برنامج حفل الزفاف" : "Wedding Timeline"}
             </h2>
-            <div className="flex justify-center mb-12 overflow-hidden"><TableSetting /></div>
             <div className="relative">
               <div className={`absolute ${ar ? "right-[6px]" : "left-[6px]"} top-0 bottom-0 border-l`} style={{ borderColor: `${GOLD}35` }} />
               {(WEDDING.timeline || timeline).map((item, i) => (
                 <motion.div key={i} className="mb-8 flex gap-5 items-start"
                   initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }} viewport={{ once: true }}>
-                  <span className="w-3.5 h-3.5 rounded-full flex-shrink-0 mt-1.5" style={{ background: GOLD }} />
+                  <motion.span className="w-3.5 h-3.5 rounded-full flex-shrink-0 mt-1.5" style={{ background: GOLD }}
+                    animate={{ boxShadow: ["0 0 0px rgba(201,169,110,0.6)", "0 0 8px rgba(201,169,110,0.9)", "0 0 0px rgba(201,169,110,0.6)"] }}
+                    transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.3 }} />
                   <div>
                     <span className="text-xs block mb-1" style={{ color: `${CREAM}70` }}>{ar ? toArabicTime(item.time) : item.time}</span>
                     <p className="font-medium">{ar ? (item.labelAr || item.label) : item.label}</p>
@@ -600,22 +542,22 @@ export default function BlossomSeal({ override = null }) {
           </motion.div>
         </section>}
 
-        <ScallopSeam from={WINE} to={CREAM} />
+        <ScallopSeam from={FOREST} to={CREAM} />
 
         {!WEDDING.registryAfterRsvp && registrySection}
 
         {/* Additional Note */}
         {(ar ? WEDDING.noteAr : WEDDING.noteEn) && (
-          <section className="py-10 px-6 max-w-lg mx-auto text-center relative" style={{ background: CREAM, color: WINE }}>
+          <section className="py-10 px-6 max-w-lg mx-auto text-center relative" style={{ background: CREAM, color: FOREST }}>
             <div className="flex justify-center mb-6"><WaxSeal size={40} /></div>
-            <p className="leading-relaxed" style={{ fontFamily: ar ? "'Noto Naskh Arabic', serif" : "'Cormorant Garamond', serif", fontSize: ar ? "1.2rem" : "1.1rem", fontStyle: "italic", color: `${WINE}d0` }}>
+            <p className="leading-relaxed" style={{ fontFamily: ar ? "'Noto Naskh Arabic', serif" : "'Cormorant Garamond', serif", fontSize: ar ? "1.2rem" : "1.1rem", fontStyle: "italic", color: `${FOREST}d0` }}>
               {ar ? WEDDING.noteAr : WEDDING.noteEn}
             </p>
           </section>
         )}
 
-        {/* ── RSVP — cream, seal-shaped attending/decline toggles ── */}
-        <section className="py-20 px-6 max-w-md mx-auto text-center relative" style={{ background: CREAM, color: WINE }}>
+        {/* ── RSVP — cream, clean & legible for the form ── */}
+        <section className="py-20 px-6 max-w-md mx-auto text-center relative" style={{ background: CREAM, color: FOREST }}>
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} viewport={{ once: true }}>
             <p className="tracking-[0.35em] text-xs uppercase mb-4" style={{ color: GOLD }}>
               {ar
@@ -628,7 +570,7 @@ export default function BlossomSeal({ override = null }) {
                 <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="py-16">
                   <div className="flex justify-center mb-4"><WaxSeal size={56} /></div>
                   <p className="font-light text-xl mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", color: GOLD }}>{ar ? `شكراً، ${name}!` : `Thank You, ${name}!`}</p>
-                  <p style={{ color: `${WINE}90` }}>{attending
+                  <p style={{ color: `${FOREST}90` }}>{attending
                     ? (ar ? "تم استلام ردك. لا يسعنا الانتظار للاحتفال معك." : "Your RSVP has been received. We can't wait to celebrate with you.")
                     : (ar ? "سنفتقدكم، شكراً لإعلامنا. ستكونون في قلوبنا يوم الاحتفال." : "We'll miss you — thank you for letting us know. You'll be in our hearts on the big day.")}</p>
                 </motion.div>
@@ -638,21 +580,21 @@ export default function BlossomSeal({ override = null }) {
                     type="text" placeholder={ar ? "اسمك الكامل" : "Your Full Name"}
                     disabled={tier !== "bronze" && !!searchParams.get("gn")}
                     className="w-full rounded-full border px-5 py-4 placeholder-black/30 focus:outline-none transition disabled:opacity-60 disabled:cursor-not-allowed"
-                    style={{ background: "#fffdf8", borderColor: `${GOLD}45`, color: WINE }} />
+                    style={{ background: "#fffdf8", borderColor: `${GOLD}45`, color: FOREST }} />
                   <select value={persons ?? ""} onChange={e => setPersons(parseInt(e.target.value))}
                     className="w-full rounded-full border px-5 py-4 focus:outline-none transition"
-                    style={{ background: "#fffdf8", borderColor: `${GOLD}45`, color: WINE }}>
+                    style={{ background: "#fffdf8", borderColor: `${GOLD}45`, color: FOREST }}>
                     {persons === null && <option value="" disabled hidden>{ar ? "... عدد الأشخاص" : "... Persons"}</option>}
                     {Array.from({ length: (tier !== "bronze" && searchParams.get("np")) ? parseInt(searchParams.get("np")) : 5 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{ar ? personsLabelAr(n) : `${n} ${n === 1 ? "person" : "persons"}`}</option>)}
                   </select>
                   <div className="flex gap-4 justify-center py-2">
                     <button onClick={() => setAttending(true)} className="flex flex-col items-center gap-1.5 transition">
                       <span className="w-16 h-16 rounded-full border-2 flex items-center justify-center text-xl transition" style={{ borderColor: attending === true ? GOLD : `${GOLD}35`, background: attending === true ? `${GOLD}1a` : "transparent", color: GOLD }}>✓</span>
-                      <span className="text-xs tracking-wide" style={{ color: attending === true ? WINE : `${WINE}60` }}>{ar ? "حاضر" : "Attending"}</span>
+                      <span className="text-xs tracking-wide" style={{ color: attending === true ? FOREST : `${FOREST}60` }}>{ar ? "حاضر" : "Attending"}</span>
                     </button>
                     <button onClick={() => { setAttending(false); setEventChoice(null) }} className="flex flex-col items-center gap-1.5 transition">
-                      <span className="w-16 h-16 rounded-full border-2 flex items-center justify-center text-xl transition" style={{ borderColor: attending === false ? `${WINE}60` : `${GOLD}35`, background: attending === false ? `${WINE}0d` : "transparent", color: `${WINE}90` }}>✕</span>
-                      <span className="text-xs tracking-wide" style={{ color: attending === false ? WINE : `${WINE}60` }}>{ar ? "اعتذار" : "Decline"}</span>
+                      <span className="w-16 h-16 rounded-full border-2 flex items-center justify-center text-xl transition" style={{ borderColor: attending === false ? `${FOREST}60` : `${GOLD}35`, background: attending === false ? `${FOREST}0d` : "transparent", color: `${FOREST}90` }}>✕</span>
+                      <span className="text-xs tracking-wide" style={{ color: attending === false ? FOREST : `${FOREST}60` }}>{ar ? "اعتذار" : "Decline"}</span>
                     </button>
                   </div>
                   {requireEventChoice && (
@@ -661,10 +603,10 @@ export default function BlossomSeal({ override = null }) {
                         <button key={opt.id} type="button" onClick={() => setEventChoice(opt.id)}
                           className={`w-full flex items-center gap-3 p-4 rounded-2xl border transition ${ar ? "text-right" : "text-left"}`}
                           style={{ borderColor: eventChoice === opt.id ? GOLD : `${GOLD}30`, background: eventChoice === opt.id ? `${GOLD}10` : "transparent" }}>
-                          <span className="w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition" style={{ borderColor: eventChoice === opt.id ? GOLD : `${WINE}30` }}>
+                          <span className="w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition" style={{ borderColor: eventChoice === opt.id ? GOLD : `${FOREST}30` }}>
                             {eventChoice === opt.id && <span className="w-2.5 h-2.5 rounded-full" style={{ background: GOLD }} />}
                           </span>
-                          <span className="text-sm leading-snug" style={{ color: eventChoice === opt.id ? WINE : `${WINE}70` }}>{ar ? opt.labelAr : opt.label}</span>
+                          <span className="text-sm leading-snug" style={{ color: eventChoice === opt.id ? FOREST : `${FOREST}70` }}>{ar ? opt.labelAr : opt.label}</span>
                         </button>
                       ))}
                     </div>
@@ -673,12 +615,12 @@ export default function BlossomSeal({ override = null }) {
                     placeholder={ar ? "شاركنا أمنياتك... (اختياري)" : "Share your wishes... (optional)"}
                     rows={3} maxLength={200}
                     className="w-full rounded-2xl border px-5 py-4 placeholder-black/30 focus:outline-none transition resize-none"
-                    style={{ background: "#fffdf8", borderColor: `${GOLD}45`, color: WINE }} />
-                  <p className="text-xs text-right" style={{ color: `${WINE}40` }}>{wishes.length}/200</p>
+                    style={{ background: "#fffdf8", borderColor: `${GOLD}45`, color: FOREST }} />
+                  <p className="text-xs text-right" style={{ color: `${FOREST}40` }}>{wishes.length}/200</p>
                   {rsvpError && <p className="text-red-600 text-sm text-center">{rsvpError}</p>}
                   <button onClick={handleRSVP} disabled={status === "loading"}
                     className="w-full py-4 rounded-full font-semibold tracking-wider transition disabled:opacity-50"
-                    style={{ background: WINE, color: CREAM }}>
+                    style={{ background: FOREST, color: CREAM }}>
                     {status === "loading" ? (ar ? "جارٍ الإرسال..." : "Sending...") : (ar ? "إرسال التأكيد" : "SEND RSVP")}
                   </button>
                 </motion.div>
@@ -687,11 +629,11 @@ export default function BlossomSeal({ override = null }) {
           </motion.div>
         </section>
 
-        {(tier === "gold" && (WEDDING.memoriesEnabled || WEDDING.seating?.enabled)) && <ScallopSeam from={CREAM} to={WINE} />}
+        {(tier === "gold" && (WEDDING.memoriesEnabled || WEDDING.seating?.enabled)) && <ScallopSeam from={CREAM} to={FOREST} />}
 
         {/* Memories — Gold only */}
         {tier === "gold" && WEDDING.memoriesEnabled && (
-          <section className="py-12 px-6 max-w-md mx-auto text-center relative" style={{ background: WINE, color: CREAM }}>
+          <section className="py-12 px-6 max-w-md mx-auto text-center relative" style={{ background: FOREST, color: CREAM }}>
             <div className="flex justify-center mb-3"><WaxSeal size={40} /></div>
             <h3 className="text-xl font-light mb-2" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
               {ar ? "شاركونا ذكرياتكم" : "Share Your Memories"}
@@ -709,7 +651,7 @@ export default function BlossomSeal({ override = null }) {
 
         {/* Find My Seat — Gold only */}
         {tier === "gold" && WEDDING.seating?.enabled && (
-          <section className="py-6 px-6 max-w-md mx-auto text-center relative" style={{ background: WINE }}>
+          <section className="py-6 px-6 max-w-md mx-auto text-center relative" style={{ background: FOREST }}>
             <a href={`/seat/${WEDDING.slug || "demo6"}`} target="_blank" rel="noopener noreferrer"
               className="inline-block px-8 py-3 rounded-full text-sm tracking-wider transition border"
               style={{ borderColor: `${GOLD}60`, color: GOLD }}>
@@ -720,7 +662,7 @@ export default function BlossomSeal({ override = null }) {
 
         {WEDDING.registryAfterRsvp && registrySection}
 
-        <footer className="text-center py-10 text-sm relative" style={{ background: CREAM, color: `${WINE}60` }}>
+        <footer className="text-center py-10 text-sm relative" style={{ background: CREAM, color: `${FOREST}60` }}>
           {ar ? "صُنع بـ ✦ بواسطة" : "Made with ✦ by"}<span style={{ color: GOLD }}> Lumivite</span>
         </footer>
       </>)}
