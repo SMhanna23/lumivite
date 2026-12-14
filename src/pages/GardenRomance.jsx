@@ -3,6 +3,7 @@ import EnvelopeScreen from "../components/EnvelopeScreen"
 import ChristmasVibes from "../components/ChristmasVibes"
 import TimelineIcon from "../components/TimelineIcons"
 import AddToCalendarButton from "../components/AddToCalendarButton"
+import ScratchReveal from "../components/ScratchReveal"
 import { motion, AnimatePresence } from "framer-motion"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
@@ -43,6 +44,9 @@ const DEFAULT_WEDDING = {
   memoriesEnabled: true,
   askEventAttendance: true,
   addToCalendarEnabled: true, // demo page only — real orders are controlled by the Admin toggle
+  scratchRevealEnabled: true, // demo page only — real orders are controlled by the Admin toggle
+  surpriseMessage: "We can't wait to celebrate with you!",
+  surpriseMessageAr: "لا يمكننا الانتظار للاحتفال معكم!",
   slug: "demo2",
   envelopeColor: "white",
   registry: [
@@ -436,6 +440,34 @@ export default function GardenRomance({ override = null }) {
           <div className="w-px h-10 bg-gradient-to-b from-[rgb(var(--accent-rgb)/0.4)] to-transparent" />
         </motion.div>
       </section>
+
+      {/* Scratch to Reveal — a little surprise */}
+      {WEDDING.scratchRevealEnabled && (
+      <section className="py-16 px-6 max-w-md mx-auto relative z-10 text-center">
+        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+          <p className="text-[rgb(var(--accent-rgb))] tracking-[0.3em] text-xs uppercase mb-2 font-medium">{ar ? "مفاجأة صغيرة" : "A Little Surprise"}</p>
+          <h2 className="font-light mb-8 text-[#2d3a2e]"
+            style={{ fontFamily: ar ? "'Cormorant Garamond', serif" : "'Great Vibes', cursive", fontSize: ar ? "2rem" : "2.6rem" }}>
+            {ar ? "اخدشوا لتكشفوا" : "Scratch to Reveal"}
+          </h2>
+          <ScratchReveal
+            scratchColor={WEDDING.accentColor || "#4a7c59"}
+            label={ar ? "اخدشوا هنا" : "Scratch Here"}
+            icon="💌"
+            className="h-48 w-full rounded-2xl border border-[rgb(var(--accent-rgb)/0.25)] bg-white"
+          >
+            <div className="px-8">
+              <p className="text-xl mb-2" style={{ fontFamily: "'Great Vibes', cursive", color: WEDDING.accentColor || "#4a7c59" }}>
+                {ar ? `${WEDDING.groomAr} و${WEDDING.brideAr}` : `${WEDDING.groom} & ${WEDDING.bride}`}
+              </p>
+              <p className="text-[#2d3a2e]/80 text-sm leading-relaxed">
+                {ar ? (WEDDING.surpriseMessageAr || "لا يمكننا الانتظار للاحتفال معكم!") : (WEDDING.surpriseMessage || "We can't wait to celebrate with you!")}
+              </p>
+            </div>
+          </ScratchReveal>
+        </motion.div>
+      </section>
+      )}
 
       {/* Quote + Parents */}
       <section className="py-16 px-6 text-center max-w-2xl mx-auto relative z-10">

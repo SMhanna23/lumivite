@@ -3,6 +3,7 @@ import EnvelopeScreen from "../components/EnvelopeScreen"
 import ChristmasVibes from "../components/ChristmasVibes"
 import TimelineIcon from "../components/TimelineIcons"
 import AddToCalendarButton from "../components/AddToCalendarButton"
+import ScratchReveal from "../components/ScratchReveal"
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
@@ -42,6 +43,9 @@ const DEFAULT_WEDDING = {
   memoriesEnabled: true,
   askEventAttendance: true,
   addToCalendarEnabled: true, // demo page only — real orders are controlled by the Admin toggle
+  scratchRevealEnabled: true, // demo page only — real orders are controlled by the Admin toggle
+  surpriseMessage: "We can't wait to celebrate with you!",
+  surpriseMessageAr: "لا يمكننا الانتظار للاحتفال معكم!",
   slug: "demo5",
   envelopeColor: "black",
   registry: [
@@ -518,6 +522,35 @@ export default function Premiere({ override = null }) {
         {WEDDING.video && <VideoHeroSection videoUrl={WEDDING.video} videoStart={WEDDING.videoStart} videoEnd={WEDDING.videoEnd} ar={ar} onScrolledPast={revealMusic} onScrolledBack={muteMusicForReplay} accentColor={WEDDING.accentColor} />}
         <HeroSection WEDDING={WEDDING} photos={photos} ar={ar} />
         <CalendarSection WEDDING={WEDDING} ar={ar} />
+
+        {/* Scratch to Reveal — a little surprise */}
+        {WEDDING.scratchRevealEnabled && (
+        <section className="py-16 px-6 max-w-md mx-auto relative z-10 text-center">
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+            <p className="tracking-[0.3em] text-xs uppercase mb-2" style={{ color: GOLD }}>{ar ? "مفاجأة صغيرة" : "A Little Surprise"}</p>
+            <h2 className="font-light mb-8 text-white"
+              style={{ fontFamily: ar ? "'Cormorant Garamond', serif" : "'Great Vibes', cursive", fontSize: ar ? "2rem" : "2.6rem" }}>
+              {ar ? "اخدشوا لتكشفوا" : "Scratch to Reveal"}
+            </h2>
+            <ScratchReveal
+              scratchColor={GOLD}
+              label={ar ? "اخدشوا هنا" : "Scratch Here"}
+              icon="💌"
+              className="h-48 w-full rounded-2xl bg-black/40"
+              style={{ border: `1px solid ${GOLD}4d` }}
+            >
+              <div className="px-8">
+                <p className="text-xl mb-2" style={{ fontFamily: "'Great Vibes', cursive", color: GOLD }}>
+                  {ar ? `${WEDDING.groomAr} و${WEDDING.brideAr}` : `${WEDDING.groom} & ${WEDDING.bride}`}
+                </p>
+                <p className="text-white/80 text-sm leading-relaxed">
+                  {ar ? (WEDDING.surpriseMessageAr || "لا يمكننا الانتظار للاحتفال معكم!") : (WEDDING.surpriseMessage || "We can't wait to celebrate with you!")}
+                </p>
+              </div>
+            </ScratchReveal>
+          </motion.div>
+        </section>
+        )}
 
         {tier !== "bronze" && (
           <motion.button onClick={toggleMusic}
