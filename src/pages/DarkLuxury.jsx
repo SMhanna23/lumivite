@@ -44,6 +44,7 @@ const DEFAULT_WEDDING = {
   messageAr: "يطلبون شرف حضوركم حفل زفاف نجلهم وابنتهم",
   memoriesEnabled: true,
   askEventAttendance: true,
+  addToCalendarEnabled: false,
   slug: "demo",
   envelopeColor: "black",
   registry: [
@@ -508,6 +509,7 @@ export default function DarkLuxury({ override = null }) {
               )
             })}
       </div>
+      {WEDDING.addToCalendarEnabled && (
       <div className="mt-10 flex justify-center">
         <AddToCalendarButton
           groom={ar ? (WEDDING.groomAr || WEDDING.groom) : WEDDING.groom}
@@ -519,6 +521,7 @@ export default function DarkLuxury({ override = null }) {
           className="inline-flex items-center gap-2 text-[rgb(var(--accent-rgb))] text-sm border border-[rgb(var(--accent-rgb)/0.3)] rounded-full px-5 py-2.5 hover:bg-[rgb(var(--accent-rgb)/0.1)] transition"
         />
       </div>
+      )}
       </motion.div>
       </section>
 

@@ -220,6 +220,7 @@ function BuildInvitationModal({ order }) {
     christmasVibes: false,
     hideParentsLabel: false,
     envelopeColor: "black",
+    addToCalendarEnabled: false,
   })
 
   const update = (k, v) => setExtraData(p => ({ ...p, [k]: v }))
@@ -309,6 +310,7 @@ function BuildInvitationModal({ order }) {
             christmasVibes: d.christmasVibes ?? false,
             hideParentsLabel: d.hideParentsLabel ?? false,
             envelopeColor: d.envelopeColor || "black",
+            addToCalendarEnabled: d.addToCalendarEnabled ?? false,
           })
           if (d.photos?.length) setPhotos(d.photos)
           setSaved(true)
@@ -425,6 +427,7 @@ function BuildInvitationModal({ order }) {
         hideCeremony: extraData.hideCeremony ?? false,
         hideTimeline: extraData.hideTimeline ?? false,
         askEventAttendance: extraData.askEventAttendance ?? false,
+        addToCalendarEnabled: extraData.addToCalendarEnabled ?? false,
         orderId: order.id,
         package: order.package,
         _draft: true,
@@ -521,6 +524,7 @@ function BuildInvitationModal({ order }) {
         hideCeremony: extraData.hideCeremony ?? false,
         hideTimeline: extraData.hideTimeline ?? false,
         askEventAttendance: extraData.askEventAttendance ?? false,
+        addToCalendarEnabled: extraData.addToCalendarEnabled ?? false,
         slug,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -1207,6 +1211,18 @@ function BuildInvitationModal({ order }) {
               </div>
             )}
           </div>}
+
+          {/* Add to Calendar button toggle — all tiers, off by default */}
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+            <label className="flex items-center gap-3 cursor-pointer select-none">
+              <input type="checkbox" checked={extraData.addToCalendarEnabled ?? false} onChange={e => update("addToCalendarEnabled", e.target.checked)}
+                className="w-4 h-4 rounded accent-[#c9a96e]" />
+              <div>
+                <p className="text-white/60 text-sm">🗓️ Show "Add to Calendar" button</p>
+                <p className="text-white/25 text-xs mt-0.5">Lets guests one-tap add the wedding date to their own Google/Apple/Outlook calendar</p>
+              </div>
+            </label>
+          </div>
 
           {/* Hide decorative emojis toggle — all tiers */}
           <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
