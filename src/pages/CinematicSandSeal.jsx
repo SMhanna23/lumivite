@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import ChristmasVibes from "../components/ChristmasVibes"
+import AddToCalendarButton from "../components/AddToCalendarButton"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
 import { useSearchParams } from "react-router-dom"
@@ -41,6 +42,7 @@ const DEFAULT_WEDDING = {
   video: "/PreWeddingNew.mp4",
   memoriesEnabled: true,
   askEventAttendance: true,
+  addToCalendarEnabled: false,
   slug: "demo4",
   envelopeColor: "white",
 }
@@ -898,6 +900,20 @@ function RSVPScreen({ w, ar, setLang, onReplay }) {
                 )
               })}
             </div>
+            {w.addToCalendarEnabled && (
+            <div className="flex justify-center mt-4">
+              <AddToCalendarButton
+                groom={ar ? (w.groomAr || w.groom) : w.groom}
+                bride={ar ? (w.brideAr || w.bride) : w.bride}
+                date={w.date}
+                venue={ar ? (w.venueAr || w.venue) : w.venue}
+                location={w.venues?.[0] ? (ar ? (w.venues[0].placeAr || w.venues[0].place) : w.venues[0].place) : ""}
+                ar={ar}
+                className="text-xs px-3 py-1.5 rounded-full transition"
+                style={{ border: `1px solid ${GOLD}35`, color: GOLD, fontFamily: "'Jost', sans-serif" }}
+              />
+            </div>
+            )}
           </div>
 
           {/* Form */}

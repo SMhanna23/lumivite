@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react"
 import EnvelopeScreen from "../components/EnvelopeScreen"
 import ChristmasVibes from "../components/ChristmasVibes"
 import TimelineIcon from "../components/TimelineIcons"
+import AddToCalendarButton from "../components/AddToCalendarButton"
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
@@ -40,6 +41,7 @@ const DEFAULT_WEDDING = {
   messageAr: "يطلبون شرف حضوركم حفل زفاف نجلهم وابنتهم",
   memoriesEnabled: true,
   askEventAttendance: true,
+  addToCalendarEnabled: false,
   slug: "demo5",
   envelopeColor: "black",
   registry: [
@@ -661,6 +663,20 @@ export default function Premiere({ override = null }) {
                 )
               })}
             </div>
+            {WEDDING.addToCalendarEnabled && (
+            <div className="mt-10 flex justify-center">
+              <AddToCalendarButton
+                groom={ar ? (WEDDING.groomAr || WEDDING.groom) : WEDDING.groom}
+                bride={ar ? (WEDDING.brideAr || WEDDING.bride) : WEDDING.bride}
+                date={WEDDING.date}
+                venue={ar ? (WEDDING.venueAr || WEDDING.venue) : WEDDING.venue}
+                location={WEDDING.venues?.[0] ? (ar ? (WEDDING.venues[0].placeAr || WEDDING.venues[0].place) : WEDDING.venues[0].place) : ""}
+                ar={ar}
+                className="inline-flex items-center gap-2 text-sm rounded-full px-5 py-2.5 hover:bg-white/5 transition"
+                style={{ color: GOLD, border: `1px solid ${GOLD}4d` }}
+              />
+            </div>
+            )}
           </motion.div>
         </section>
 
