@@ -71,7 +71,11 @@ export default async function handler(req, res) {
     : `${theme.name} — Wedding Invitation Template 💍`
   const image   = `https://www.lumivite.net/${theme.image}`
   const pageUrl = `https://www.lumivite.net${theme.path}`
-  const appUrl  = `${pageUrl}?_app=1`
+  // Redirect to whichever host actually served this request (production or a
+  // Vercel preview deployment) so preview URLs are testable on their own —
+  // only the OG/social meta tags above stay pinned to the canonical domain.
+  const requestOrigin = `${req.headers["x-forwarded-proto"] || "https"}://${req.headers.host}`
+  const appUrl  = `${requestOrigin}${theme.path}?_app=1`
 
   const t   = escapeHtml(title)
   const d   = escapeHtml(theme.description)
