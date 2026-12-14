@@ -479,6 +479,24 @@ export default function Landing() {
         </motion.div>
       </section>
 
+      {/* Gift an Invitation */}
+      <section className="py-24 px-6 max-w-2xl mx-auto">
+        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+          className="relative rounded-2xl p-8 border text-center"
+          style={{ borderColor: "rgba(201,169,110,0.35)", background: "linear-gradient(135deg, rgba(201,169,110,0.08), rgba(0,0,0,0))" }}>
+          <p className="text-[#c9a96e] tracking-[0.3em] text-xs uppercase mb-3">For the Generous Friend</p>
+          <h2 className="font-serif text-3xl font-light mb-3">🎁 Know a Couple Who Just Got Engaged?</h2>
+          <p className="text-white/50 text-sm max-w-md mx-auto mb-8">
+            Surprise them with a Lumivite invitation on you. Pick a package, tell us about them, and we'll take it from there — they never pay a thing.
+          </p>
+          <a href="/gift"
+            className="inline-block px-8 py-3 rounded-xl font-semibold text-sm transition"
+            style={{ background: "#c9a96e", color: "black" }}>
+            🎁 Gift an Invitation
+          </a>
+        </motion.div>
+      </section>
+
       {/* Partner Portal - For Venues & Wedding Planners */}
       <section id="partners" className="py-24 px-6 max-w-5xl mx-auto">
         <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
