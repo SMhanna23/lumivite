@@ -221,6 +221,9 @@ function BuildInvitationModal({ order }) {
     hideParentsLabel: false,
     envelopeColor: "black",
     addToCalendarEnabled: false,
+    scratchRevealEnabled: false,
+    surpriseMessage: order.surpriseMessage || "",
+    surpriseMessageAr: order.surpriseMessageAr || "",
   })
 
   const update = (k, v) => setExtraData(p => ({ ...p, [k]: v }))
@@ -311,6 +314,9 @@ function BuildInvitationModal({ order }) {
             hideParentsLabel: d.hideParentsLabel ?? false,
             envelopeColor: d.envelopeColor || "black",
             addToCalendarEnabled: d.addToCalendarEnabled ?? false,
+            scratchRevealEnabled: d.scratchRevealEnabled ?? false,
+            surpriseMessage: d.surpriseMessage || "",
+            surpriseMessageAr: d.surpriseMessageAr || "",
           })
           if (d.photos?.length) setPhotos(d.photos)
           setSaved(true)
@@ -428,6 +434,9 @@ function BuildInvitationModal({ order }) {
         hideTimeline: extraData.hideTimeline ?? false,
         askEventAttendance: extraData.askEventAttendance ?? false,
         addToCalendarEnabled: extraData.addToCalendarEnabled ?? false,
+        scratchRevealEnabled: extraData.scratchRevealEnabled ?? false,
+        surpriseMessage: extraData.surpriseMessage || "",
+        surpriseMessageAr: extraData.surpriseMessageAr || "",
         orderId: order.id,
         package: order.package,
         _draft: true,
@@ -525,6 +534,9 @@ function BuildInvitationModal({ order }) {
         hideTimeline: extraData.hideTimeline ?? false,
         askEventAttendance: extraData.askEventAttendance ?? false,
         addToCalendarEnabled: extraData.addToCalendarEnabled ?? false,
+        scratchRevealEnabled: extraData.scratchRevealEnabled ?? false,
+        surpriseMessage: extraData.surpriseMessage || "",
+        surpriseMessageAr: extraData.surpriseMessageAr || "",
         slug,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -1222,6 +1234,35 @@ function BuildInvitationModal({ order }) {
                 <p className="text-white/25 text-xs mt-0.5">Lets guests one-tap add the wedding date to their own Google/Apple/Outlook calendar</p>
               </div>
             </label>
+          </div>
+
+          {/* Scratch to Reveal toggle — all tiers, off by default */}
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+            <label className="flex items-center gap-3 cursor-pointer select-none">
+              <input type="checkbox" checked={extraData.scratchRevealEnabled ?? false} onChange={e => update("scratchRevealEnabled", e.target.checked)}
+                className="w-4 h-4 rounded accent-[#c9a96e]" />
+              <div>
+                <p className="text-white/60 text-sm">🪙 Add a "Scratch to Reveal" surprise card</p>
+                <p className="text-white/25 text-xs mt-0.5">A scratch-off card right after the cover that reveals a short surprise message to guests</p>
+              </div>
+            </label>
+            {extraData.scratchRevealEnabled && (
+              <div className="mt-3 pt-3 border-t border-white/8 grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-white/30 text-xs mb-1 block">Surprise message (English)</label>
+                  <input type="text" value={extraData.surpriseMessage} onChange={e => update("surpriseMessage", e.target.value)}
+                    placeholder="We can't wait to celebrate with you!"
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#c9a96e]" />
+                </div>
+                <div>
+                  <label className="text-white/30 text-xs mb-1 block">Surprise message (Arabic)</label>
+                  <input type="text" value={extraData.surpriseMessageAr} onChange={e => update("surpriseMessageAr", e.target.value)}
+                    placeholder="لا يمكننا الانتظار للاحتفال معكم!"
+                    dir="rtl"
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#c9a96e]" />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Hide decorative emojis toggle — all tiers */}
