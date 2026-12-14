@@ -46,11 +46,11 @@ const DEFAULT_WEDDING = {
   messageAr: "يطلبون شرف حضوركم حفل زفاف نجلهم وابنتهم",
   memoriesEnabled: true,
   askEventAttendance: true,
-  addToCalendarEnabled: true, // demo page only — real orders are controlled by the Admin toggle
-  scratchRevealEnabled: true, // demo page only — real orders are controlled by the Admin toggle
+  addToCalendarEnabled: false,
+  scratchRevealEnabled: false,
   surpriseMessage: "We can't wait to celebrate with you!",
   surpriseMessageAr: "لا يمكننا الانتظار للاحتفال معكم!",
-  candlesEnabled: true, // demo page only — real orders are controlled by the Admin toggle
+  candlesEnabled: false,
   slug: "demo",
   envelopeColor: "black",
   registry: [

@@ -32,6 +32,12 @@ import PixelPageView from "./components/PixelPageView"
 import { useAuthRole } from "./hooks/useAuthRole"
 import { auth as ownerAuth, venueAuth } from "./firebase"
 
+// Opt-in toggles (Add to Calendar, Scratch to Reveal, Tap to Light a Candle)
+// default to OFF everywhere so any real invitation missing the field in
+// Firestore — e.g. one saved before a toggle existed — stays hidden. Only
+// the public demo pages explicitly turn them on, via this override.
+const DEMO_FEATURE_OVERRIDE = { addToCalendarEnabled: true, scratchRevealEnabled: true, candlesEnabled: true }
+
 // UX-only guard for the owner's admin app. The real boundary is server-side
 // in each /api endpoint (api/_lib/auth.js), which re-checks the same claim.
 function AdminRoute({ children }) {
@@ -92,11 +98,11 @@ export default function App() {
       <PixelPageView />
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/demo" element={<DarkLuxury />} />
-        <Route path="/demo2" element={<GardenRomance />} />
-        <Route path="/demo3" element={<RoseGoldBlush />} />
-        <Route path="/demo4" element={<CinematicSandSeal />} />
-        <Route path="/demo5" element={<Premiere />} />
+        <Route path="/demo" element={<DarkLuxury override={DEMO_FEATURE_OVERRIDE} />} />
+        <Route path="/demo2" element={<GardenRomance override={DEMO_FEATURE_OVERRIDE} />} />
+        <Route path="/demo3" element={<RoseGoldBlush override={DEMO_FEATURE_OVERRIDE} />} />
+        <Route path="/demo4" element={<CinematicSandSeal override={DEMO_FEATURE_OVERRIDE} />} />
+        <Route path="/demo5" element={<Premiere override={DEMO_FEATURE_OVERRIDE} />} />
         <Route path="/demo-birthday" element={<Birthday />} />
         <Route path="/demo-occasion" element={<Occasion />} />
         <Route path="/i/:slug" element={<Invitation_Live />} />
