@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import ChristmasVibes from "../components/ChristmasVibes"
 import AddToCalendarButton from "../components/AddToCalendarButton"
+import ScratchReveal from "../components/ScratchReveal"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
 import { useSearchParams } from "react-router-dom"
@@ -43,6 +44,9 @@ const DEFAULT_WEDDING = {
   memoriesEnabled: true,
   askEventAttendance: true,
   addToCalendarEnabled: true, // demo page only — real orders are controlled by the Admin toggle
+  scratchRevealEnabled: true, // demo page only — real orders are controlled by the Admin toggle
+  surpriseMessage: "We can't wait to celebrate with you!",
+  surpriseMessageAr: "لا يمكننا الانتظار للاحتفال معكم!",
   slug: "demo4",
   envelopeColor: "white",
 }
@@ -915,6 +919,31 @@ function RSVPScreen({ w, ar, setLang, onReplay }) {
             </div>
             )}
           </div>
+
+          {/* Scratch to Reveal — a little surprise */}
+          {w.scratchRevealEnabled && (
+          <div className="mb-6 text-center">
+            <p className="text-xs tracking-widest uppercase mb-3" style={{ color: GOLD, fontFamily: "'Jost', sans-serif" }}>
+              {ar ? "مفاجأة صغيرة" : "A Little Surprise"}
+            </p>
+            <ScratchReveal
+              scratchColor={GOLD}
+              label={ar ? "اخدشوا هنا" : "Scratch Here"}
+              icon="💌"
+              className="h-40 w-full rounded-2xl"
+              style={{ border: `1px solid ${GOLD}35`, background: "rgba(255,255,255,0.04)" }}
+            >
+              <div className="px-8">
+                <p className="text-xl mb-2" style={{ fontFamily: "'Great Vibes', cursive", color: GOLD }}>
+                  {ar ? `${w.groomAr} و${w.brideAr}` : `${w.groom} & ${w.bride}`}
+                </p>
+                <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.75)", fontFamily: "'Jost', sans-serif" }}>
+                  {ar ? (w.surpriseMessageAr || "لا يمكننا الانتظار للاحتفال معكم!") : (w.surpriseMessage || "We can't wait to celebrate with you!")}
+                </p>
+              </div>
+            </ScratchReveal>
+          </div>
+          )}
 
           {/* Form */}
           <AnimatePresence mode="wait">

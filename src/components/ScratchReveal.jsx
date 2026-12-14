@@ -12,6 +12,7 @@ export default function ScratchReveal({
   brushSize = 28,
   revealThreshold = 0.55,
   className = "",
+  style,
   onReveal,
 }) {
   const canvasRef = useRef(null)
@@ -96,7 +97,7 @@ export default function ScratchReveal({
   const handleUp = () => { drawingRef.current = false }
 
   return (
-    <div ref={containerRef} className={`relative select-none ${className}`} style={{ touchAction: "none" }}>
+    <div ref={containerRef} className={`relative select-none ${className}`} style={{ touchAction: "none", ...style }}>
       <div className="absolute inset-0 flex items-center justify-center">{children}</div>
       <canvas
         ref={canvasRef}
