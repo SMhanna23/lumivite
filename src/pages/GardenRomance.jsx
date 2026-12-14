@@ -42,7 +42,7 @@ const DEFAULT_WEDDING = {
   venueAr: "فيترون، لبنان",
   memoriesEnabled: true,
   askEventAttendance: true,
-  addToCalendarEnabled: false,
+  addToCalendarEnabled: true, // demo page only — real orders are controlled by the Admin toggle
   slug: "demo2",
   envelopeColor: "white",
   registry: [

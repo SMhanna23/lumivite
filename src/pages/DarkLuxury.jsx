@@ -44,7 +44,7 @@ const DEFAULT_WEDDING = {
   messageAr: "يطلبون شرف حضوركم حفل زفاف نجلهم وابنتهم",
   memoriesEnabled: true,
   askEventAttendance: true,
-  addToCalendarEnabled: false,
+  addToCalendarEnabled: true, // demo page only — real orders are controlled by the Admin toggle
   slug: "demo",
   envelopeColor: "black",
   registry: [

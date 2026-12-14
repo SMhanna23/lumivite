@@ -42,7 +42,7 @@ const DEFAULT_WEDDING = {
   video: "/PreWeddingNew.mp4",
   memoriesEnabled: true,
   askEventAttendance: true,
-  addToCalendarEnabled: false,
+  addToCalendarEnabled: true, // demo page only — real orders are controlled by the Admin toggle
   slug: "demo4",
   envelopeColor: "white",
 }
