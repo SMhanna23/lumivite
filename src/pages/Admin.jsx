@@ -97,6 +97,18 @@ function OrderEditSection({ order, onSave }) {
 
   return (
     <div className="p-5 border-b border-white/5">
+      {order.isGift && (
+        <div className="mb-4 p-4 rounded-xl border" style={{ borderColor: "rgba(201,169,110,0.3)", background: "rgba(201,169,110,0.06)" }}>
+          <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-2">🎁 Gift Order — Fill In Once You've Contacted the Couple</p>
+          <div className="grid grid-cols-2 gap-3 text-sm mb-2">
+            <div><p className="text-white/30 text-xs mb-0.5">Gift For</p><p className="text-white/80">{order.recipientName || "—"}</p></div>
+            <div><p className="text-white/30 text-xs mb-0.5">Their Contact</p><p className="text-white/80">{order.recipientPhone || "—"}</p></div>
+          </div>
+          {order.giftMessage && (
+            <div><p className="text-white/30 text-xs mb-0.5">Personal Note</p><p className="text-white/60 italic">"{order.giftMessage}"</p></div>
+          )}
+        </div>
+      )}
       <div className="flex items-center justify-between mb-3">
         <p className="text-white/30 text-xs uppercase tracking-widest">Order Details</p>
         {editing ? (
@@ -2933,14 +2945,15 @@ export default function Admin() {
 
   const exportOrders = () => {
     const csv = ["Name,Phone,Email,Package,Template,Groom,Bride,Age,EventType,Date,City,Guests,Ceremony,Party,Notes",
-      ...orders.map(o => `"${o.yourName}","${o.yourPhone}","${o.yourEmail || ""}","${o.package}","${o.template}","${o.groomName}","${o.brideName || ""}","${o.age || ""}","${o.eventType || ""}","${o.weddingDate}","${o.city}","${o.guestCount}","${o.ceremonyPlace}","${o.partyPlace || ""}","${o.notes || ""}"`)
+      ...orders.map(o => `"${o.yourName}","${o.yourPhone}","${o.yourEmail || ""}","${o.package}","${o.template || ""}","${o.groomName || ""}","${o.brideName || ""}","${o.age || ""}","${o.eventType || ""}","${o.weddingDate || ""}","${o.city || ""}","${o.guestCount || ""}","${o.ceremonyPlace || ""}","${o.partyPlace || ""}","${o.notes || ""}"`)
     ].join("\n")
     const blob = new Blob([csv], { type: "text/csv" })
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a"); a.href = url; a.download = "orders.csv"; a.click()
   }
 
-  const orderTitle = o => o.template === "birthday" ? `${o.groomName}'s ${o.age}th Birthday`
+  const orderTitle = o => o.isGift && !o.groomName ? `🎁 Gift for ${o.recipientName}`
+    : o.template === "birthday" ? `${o.groomName}'s ${o.age}th Birthday`
     : o.template === "occasion" ? `${o.groomName} — ${o.eventType}`
     : `${o.groomName} & ${o.brideName}`
   const weddings = orders.map(orderTitle)
@@ -3077,10 +3090,15 @@ export default function Admin() {
                         className="bg-white/3 border border-white/8 rounded-2xl overflow-hidden hover:border-[#c9a96e]/20 transition cursor-pointer"
                         onClick={() => setSelectedOrder(selectedOrder?.id === order.id ? null : order)}>
                         <div className="p-5 flex items-center gap-4">
-                          <div className="text-2xl">{templateIcon[order.template] || "💍"}</div>
+                          <div className="text-2xl">{order.isGift ? "🎁" : templateIcon[order.template] || "💍"}</div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <p className="font-medium text-white">{orderTitle(order)}</p>
+                              {order.isGift && (
+                                <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: "rgba(201,169,110,0.2)", color: "#c9a96e" }}>
+                                  GIFT
+                                </span>
+                              )}
                               <span className="text-xs px-2 py-0.5 rounded-full font-semibold"
                                 style={{
                                   background: order.template === "birthday" || order.template === "occasion" ? "rgba(191,161,95,0.2)" : `${packageColor[order.package]}20`,
@@ -3102,7 +3120,9 @@ export default function Admin() {
                               })()}
                             </div>
                             <p className="text-white/40 text-sm truncate">
-                              👤 {order.yourName} · 📞 {order.yourPhone} · 📅 {order.weddingDate}
+                              {order.isGift
+                                ? `🎁 from ${order.yourName} · 📞 ${order.yourPhone}${order.recipientPhone ? ` · 💝 their contact: ${order.recipientPhone}` : ""}`
+                                : `👤 ${order.yourName} · 📞 ${order.yourPhone} · 📅 ${order.weddingDate}`}
                             </p>
                           </div>
                           <div className="text-right flex-shrink-0 flex flex-col items-end gap-2">

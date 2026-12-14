@@ -113,7 +113,9 @@ export default function MyOrder() {
         <div className="bg-white/3 border border-white/10 rounded-2xl p-5 mb-6">
           <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">Order Details</p>
           <div className="space-y-2 text-sm">
-            {order.template === "birthday" ? (
+            {order.isGift ? (
+              <div className="flex justify-between"><span className="text-white/40">🎁 Gift For</span><span className="text-white">{order.recipientName}</span></div>
+            ) : order.template === "birthday" ? (
               <div className="flex justify-between"><span className="text-white/40">Celebrant</span><span className="text-white">{order.groomName} — {order.age}th Birthday</span></div>
             ) : order.template === "occasion" ? (
               <div className="flex justify-between"><span className="text-white/40">Event</span><span className="text-white">{order.groomName} — {order.eventType}</span></div>
@@ -121,7 +123,9 @@ export default function MyOrder() {
               <div className="flex justify-between"><span className="text-white/40">Couple</span><span className="text-white">{order.groomName} & {order.brideName}</span></div>
             )}
             <div className="flex justify-between"><span className="text-white/40">Package</span><span className="text-white capitalize">{order.package}</span></div>
-            <div className="flex justify-between"><span className="text-white/40">{order.template === "birthday" || order.template === "occasion" ? "Event Date" : "Wedding Date"}</span><span className="text-white">{order.weddingDate}</span></div>
+            {!order.isGift && (
+              <div className="flex justify-between"><span className="text-white/40">{order.template === "birthday" || order.template === "occasion" ? "Event Date" : "Wedding Date"}</span><span className="text-white">{order.weddingDate}</span></div>
+            )}
             <div className="flex justify-between"><span className="text-white/40">Order ID</span><span className="text-white/40 font-mono text-xs">{orderId}</span></div>
           </div>
         </div>
