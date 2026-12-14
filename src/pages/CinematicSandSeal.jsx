@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import ChristmasVibes from "../components/ChristmasVibes"
 import AddToCalendarButton from "../components/AddToCalendarButton"
 import ScratchReveal from "../components/ScratchReveal"
+import TapToLightCandles from "../components/TapToLightCandles"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
 import { useSearchParams } from "react-router-dom"
@@ -47,6 +48,7 @@ const DEFAULT_WEDDING = {
   scratchRevealEnabled: true, // demo page only — real orders are controlled by the Admin toggle
   surpriseMessage: "We can't wait to celebrate with you!",
   surpriseMessageAr: "لا يمكننا الانتظار للاحتفال معكم!",
+  candlesEnabled: true, // demo page only — real orders are controlled by the Admin toggle
   slug: "demo4",
   envelopeColor: "white",
 }
@@ -942,6 +944,16 @@ function RSVPScreen({ w, ar, setLang, onReplay }) {
                 </p>
               </div>
             </ScratchReveal>
+          </div>
+          )}
+
+          {/* Tap to Light a Candle */}
+          {w.candlesEnabled && (
+          <div className="mb-6">
+            <p className="text-xs tracking-widest uppercase mb-3 text-center" style={{ color: GOLD, fontFamily: "'Jost', sans-serif" }}>
+              {ar ? "إضاءة شمعة" : "Light a Candle"}
+            </p>
+            <TapToLightCandles accentColor={GOLD} ar={ar} />
           </div>
           )}
 

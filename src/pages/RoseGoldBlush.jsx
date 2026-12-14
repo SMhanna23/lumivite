@@ -4,6 +4,7 @@ import ChristmasVibes from "../components/ChristmasVibes"
 import TimelineIcon from "../components/TimelineIcons"
 import AddToCalendarButton from "../components/AddToCalendarButton"
 import ScratchReveal from "../components/ScratchReveal"
+import TapToLightCandles from "../components/TapToLightCandles"
 import { motion, AnimatePresence } from "framer-motion"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
@@ -42,6 +43,7 @@ const DEFAULT_WEDDING = {
   scratchRevealEnabled: true, // demo page only — real orders are controlled by the Admin toggle
   surpriseMessage: "We can't wait to celebrate with you!",
   surpriseMessageAr: "لا يمكننا الانتظار للاحتفال معكم!",
+  candlesEnabled: true, // demo page only — real orders are controlled by the Admin toggle
   slug: "demo3",
   envelopeColor: "creamy",
   registry: [
@@ -697,6 +699,19 @@ export default function RoseGoldBlush({ override = null }) {
           <p className="font-medium leading-relaxed" style={{ fontFamily: ar ? "'Noto Naskh Arabic', serif" : "'Cormorant Garamond', serif", fontSize: ar ? "1.2rem" : "1.1rem", fontStyle: "italic", color: dark, opacity: 0.8 }}>
             {ar ? WEDDING.noteAr : WEDDING.noteEn}
           </p>
+        </section>
+      )}
+
+      {/* Tap to Light a Candle */}
+      {WEDDING.candlesEnabled && (
+        <section className="py-16 px-6 max-w-md mx-auto relative z-10">
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+            <p className="tracking-[0.3em] text-xs uppercase mb-2 text-center font-medium" style={{ color: roseGold }}>{ar ? "إضاءة شمعة" : "Light a Candle"}</p>
+            <h2 className="font-light mb-8 text-center" style={{ fontFamily: ar ? "'Cormorant Garamond', serif" : "'Great Vibes', cursive", fontSize: ar ? "2rem" : "2.6rem", color: dark }}>
+              {ar ? "شاركونا الاحتفال" : "Send Your Light"}
+            </h2>
+            <TapToLightCandles accentColor={roseGold} ar={ar} />
+          </motion.div>
         </section>
       )}
 

@@ -4,6 +4,7 @@ import ChristmasVibes from "../components/ChristmasVibes"
 import TimelineIcon from "../components/TimelineIcons"
 import AddToCalendarButton from "../components/AddToCalendarButton"
 import ScratchReveal from "../components/ScratchReveal"
+import TapToLightCandles from "../components/TapToLightCandles"
 import { motion, AnimatePresence } from "framer-motion"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
@@ -47,6 +48,7 @@ const DEFAULT_WEDDING = {
   scratchRevealEnabled: true, // demo page only — real orders are controlled by the Admin toggle
   surpriseMessage: "We can't wait to celebrate with you!",
   surpriseMessageAr: "لا يمكننا الانتظار للاحتفال معكم!",
+  candlesEnabled: true, // demo page only — real orders are controlled by the Admin toggle
   slug: "demo2",
   envelopeColor: "white",
   registry: [
@@ -725,6 +727,20 @@ export default function GardenRomance({ override = null }) {
           <p className="text-[#2d3a2e]/80 font-medium leading-relaxed" style={{ fontFamily: ar ? "'Noto Naskh Arabic', serif" : "'Cormorant Garamond', serif", fontSize: ar ? "1.2rem" : "1.1rem", fontStyle: "italic" }}>
             {ar ? WEDDING.noteAr : WEDDING.noteEn}
           </p>
+        </section>
+      )}
+
+      {/* Tap to Light a Candle */}
+      {WEDDING.candlesEnabled && (
+        <section className="py-16 px-6 max-w-md mx-auto relative z-10">
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+            <p className="text-[rgb(var(--accent-rgb))] tracking-[0.3em] text-xs uppercase mb-2 text-center font-medium">{ar ? "إضاءة شمعة" : "Light a Candle"}</p>
+            <h2 className="font-light mb-8 text-[#2d3a2e] text-center"
+              style={{ fontFamily: ar ? "'Cormorant Garamond', serif" : "'Great Vibes', cursive", fontSize: ar ? "2rem" : "2.6rem" }}>
+              {ar ? "شاركونا الاحتفال" : "Send Your Light"}
+            </h2>
+            <TapToLightCandles accentColor={WEDDING.accentColor || "#4a7c59"} ar={ar} />
+          </motion.div>
         </section>
       )}
 

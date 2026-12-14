@@ -224,6 +224,7 @@ function BuildInvitationModal({ order }) {
     scratchRevealEnabled: false,
     surpriseMessage: order.surpriseMessage || "",
     surpriseMessageAr: order.surpriseMessageAr || "",
+    candlesEnabled: false,
   })
 
   const update = (k, v) => setExtraData(p => ({ ...p, [k]: v }))
@@ -317,6 +318,7 @@ function BuildInvitationModal({ order }) {
             scratchRevealEnabled: d.scratchRevealEnabled ?? false,
             surpriseMessage: d.surpriseMessage || "",
             surpriseMessageAr: d.surpriseMessageAr || "",
+            candlesEnabled: d.candlesEnabled ?? false,
           })
           if (d.photos?.length) setPhotos(d.photos)
           setSaved(true)
@@ -437,6 +439,7 @@ function BuildInvitationModal({ order }) {
         scratchRevealEnabled: extraData.scratchRevealEnabled ?? false,
         surpriseMessage: extraData.surpriseMessage || "",
         surpriseMessageAr: extraData.surpriseMessageAr || "",
+        candlesEnabled: extraData.candlesEnabled ?? false,
         orderId: order.id,
         package: order.package,
         _draft: true,
@@ -537,6 +540,7 @@ function BuildInvitationModal({ order }) {
         scratchRevealEnabled: extraData.scratchRevealEnabled ?? false,
         surpriseMessage: extraData.surpriseMessage || "",
         surpriseMessageAr: extraData.surpriseMessageAr || "",
+        candlesEnabled: extraData.candlesEnabled ?? false,
         slug,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -1263,6 +1267,18 @@ function BuildInvitationModal({ order }) {
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Tap to Light a Candle toggle — all tiers, off by default */}
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+            <label className="flex items-center gap-3 cursor-pointer select-none">
+              <input type="checkbox" checked={extraData.candlesEnabled ?? false} onChange={e => update("candlesEnabled", e.target.checked)}
+                className="w-4 h-4 rounded accent-[#c9a96e]" />
+              <div>
+                <p className="text-white/60 text-sm">🕯️ Add a "Tap to Light a Candle" interaction</p>
+                <p className="text-white/25 text-xs mt-0.5">A row of candles guests can tap to light, right before the RSVP section</p>
+              </div>
+            </label>
           </div>
 
           {/* Hide decorative emojis toggle — all tiers */}
