@@ -560,7 +560,7 @@ function BuildInvitationModal({ order }) {
         package: order.package,
         ...(photos.length > 0 && { photos }),
       }
-      await setDoc(doc(db, "invitations", slug), invitationData)
+      await setDoc(doc(db, "invitations", slug), invitationData, { merge: true })
       // If slug changed, delete the old doc so it doesn't shadow the new one on reload
       if (savedDocIdRef.current && savedDocIdRef.current !== slug) {
         const { deleteDoc } = await import("firebase/firestore")
@@ -1577,7 +1577,7 @@ function BuildBirthdayModal({ order }) {
     setSaving(true)
     try {
       const { setDoc, doc } = await import("firebase/firestore")
-      await setDoc(doc(db, "invitations", slug), { ...buildInvitationData(), slug, createdAt: new Date() })
+      await setDoc(doc(db, "invitations", slug), { ...buildInvitationData(), slug, createdAt: new Date() }, { merge: true })
       if (savedDocIdRef.current && savedDocIdRef.current !== slug) {
         const { deleteDoc } = await import("firebase/firestore")
         await deleteDoc(doc(db, "invitations", savedDocIdRef.current)).catch(() => {})
@@ -2199,7 +2199,7 @@ function BuildOccasionModal({ order }) {
     setSaving(true)
     try {
       const { setDoc, doc } = await import("firebase/firestore")
-      await setDoc(doc(db, "invitations", slug), { ...buildInvitationData(), slug, createdAt: new Date() })
+      await setDoc(doc(db, "invitations", slug), { ...buildInvitationData(), slug, createdAt: new Date() }, { merge: true })
       if (savedDocIdRef.current && savedDocIdRef.current !== slug) {
         const { deleteDoc } = await import("firebase/firestore")
         await deleteDoc(doc(db, "invitations", savedDocIdRef.current)).catch(() => {})
