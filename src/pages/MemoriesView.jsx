@@ -4,12 +4,28 @@ import { doc, getDoc, collection, query, where, getDocs } from "firebase/firesto
 import { db } from "../firebase"
 import { motion } from "framer-motion"
 
+async function downloadImage(url, filename) {
+  try {
+    const res = await fetch(url, { mode: "cors" })
+    const blob = await res.blob()
+    const blobUrl = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = blobUrl
+    a.download = filename
+    a.click()
+    URL.revokeObjectURL(blobUrl)
+  } catch {
+    window.open(url, "_blank")
+  }
+}
+
 export default function MemoriesView() {
   const { slug } = useParams()
   const isDemo = slug?.startsWith("demo")
   const [wedding, setWedding] = useState(null)
   const [memories, setMemories] = useState([])
   const [status, setStatus] = useState("loading")
+  const [activeIndex, setActiveIndex] = useState(null)
 
   useEffect(() => {
     const load = async () => {
@@ -51,6 +67,16 @@ export default function MemoriesView() {
   )
 
   const couple = wedding ? `${wedding.groom} & ${wedding.bride}` : "The Happy Couple"
+  const active = activeIndex !== null ? memories[activeIndex] : null
+
+  const goTo = (delta) => {
+    setActiveIndex(prev => {
+      if (prev === null) return prev
+      const next = prev + delta
+      if (next < 0 || next >= memories.length) return prev
+      return next
+    })
+  }
 
   return (
     <div className="min-h-screen bg-[#0c0b09] text-white" style={{ fontFamily: "'Jost', sans-serif" }}>
@@ -76,8 +102,16 @@ export default function MemoriesView() {
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: Math.min(i * 0.04, 0.4) }}
-                  className="break-inside-avoid mb-3 rounded-xl overflow-hidden relative group">
+                  className="break-inside-avoid mb-3 rounded-xl overflow-hidden relative group cursor-pointer"
+                  onClick={() => setActiveIndex(i)}>
                   <img src={m.url} alt="memory" className="w-full object-cover" loading="lazy" />
+                  <button
+                    onClick={e => { e.stopPropagation(); downloadImage(m.url, `${slug}-memory-${i + 1}.jpg`) }}
+                    className="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-sm opacity-0 group-hover:opacity-100 transition"
+                    style={{ background: "rgba(12,11,9,0.75)", border: "1px solid rgba(196,163,90,0.4)" }}
+                    title="Download photo">
+                    ⬇
+                  </button>
                   {m.guestName && m.guestName !== "A Guest" && (
                     <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2 opacity-0 group-hover:opacity-100 transition">
                       <p className="text-white text-xs">{m.guestName}</p>
@@ -98,6 +132,50 @@ export default function MemoriesView() {
       <footer className="text-center py-8 text-white/20 text-xs border-t border-white/5">
         Made with ✦ by <span style={{ color: "#c4a35a" }}>Lumivite</span>
       </footer>
+
+      {active && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4"
+          style={{ background: "rgba(0,0,0,0.92)" }}
+          onClick={() => setActiveIndex(null)}>
+
+          <button onClick={() => setActiveIndex(null)}
+            className="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center text-xl text-white"
+            style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)" }}>
+            ✕
+          </button>
+
+          {activeIndex > 0 && (
+            <button onClick={e => { e.stopPropagation(); goTo(-1) }}
+              className="absolute left-2 md:left-6 w-10 h-10 rounded-full flex items-center justify-center text-xl text-white"
+              style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)" }}>
+              ‹
+            </button>
+          )}
+          {activeIndex < memories.length - 1 && (
+            <button onClick={e => { e.stopPropagation(); goTo(1) }}
+              className="absolute right-2 md:right-6 w-10 h-10 rounded-full flex items-center justify-center text-xl text-white"
+              style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)" }}>
+              ›
+            </button>
+          )}
+
+          <img src={active.url} alt="memory" className="max-w-full max-h-[75vh] rounded-xl object-contain"
+            onClick={e => e.stopPropagation()} />
+
+          <div className="flex flex-col items-center gap-2 mt-5" onClick={e => e.stopPropagation()}>
+            {active.guestName && active.guestName !== "A Guest" && (
+              <p className="text-white/50 text-sm">Shared by {active.guestName}</p>
+            )}
+            <button
+              onClick={() => downloadImage(active.url, `${slug}-memory-${activeIndex + 1}.jpg`)}
+              className="px-5 py-2.5 rounded-xl text-sm font-medium"
+              style={{ background: "rgba(196,163,90,0.12)", border: "1px solid rgba(196,163,90,0.35)", color: "#c4a35a" }}>
+              ⬇ Download Photo
+            </button>
+            <p className="text-white/20 text-xs">On mobile, you can also press and hold the photo to save it</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
