@@ -67,7 +67,19 @@ export default function Dashboard() {
           : inv.template === "occasion" ? `${inv.title} — ${inv.eventType}`
           : `${inv.groom} & ${inv.bride}`
         const rSnap = await getDocs(query(collection(db, "rsvps"), where("wedding", "==", weddingName)))
-        setRsvps(rSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt?.toDate?.() - a.createdAt?.toDate?.()))
+        const sorted = rSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt?.toDate?.() - a.createdAt?.toDate?.())
+        // A guest can RSVP more than once (e.g. declines, then later changes their
+        // mind) — each submission adds a new document rather than editing the old
+        // one, so only the most recent per name should count/display. `sorted` is
+        // already newest-first, so keeping the first match per name keeps the latest.
+        const seenNames = new Set()
+        const deduped = sorted.filter(r => {
+          const key = normalizeName(r.name)
+          if (seenNames.has(key)) return false
+          seenNames.add(key)
+          return true
+        })
+        setRsvps(deduped)
         setStatus("ready")
       } catch (e) {
         setStatus("notfound")

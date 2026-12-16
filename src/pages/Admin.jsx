@@ -18,6 +18,22 @@ async function downloadQrFor(url, filename) {
   a.click()
 }
 
+const normalizeName = s => (s || "").trim().toLowerCase().replace(/\s+/g, " ")
+
+// A guest can RSVP more than once (e.g. declines, then later changes their mind) —
+// each submission adds a new "rsvps" document rather than editing the old one, so
+// only the most recent per guest (per wedding) should count. `rsvps` must already
+// be sorted newest-first; keeping the first match per name+wedding keeps the latest.
+function dedupeRsvps(rsvps) {
+  const seen = new Set()
+  return rsvps.filter(r => {
+    const key = `${r.wedding}::${normalizeName(r.name)}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 // Order.jsx's time fields now use <input type="time">, which stores 24h "HH:MM" —
 // convert to a 12h "h:mm AM/PM" string for display on the invitation. Older orders
 // stored a free-text string like "6:00 PM" directly; those don't match and pass through.
@@ -2823,7 +2839,7 @@ export default function Admin() {
         getDocs(query(collection(db, "rsvps"), orderBy("createdAt", "desc"))),
       ])
       setOrders(oSnap.docs.map(d => ({ id: d.id, ...d.data() })))
-      setRsvps(rSnap.docs.map(d => ({ id: d.id, ...d.data() })))
+      setRsvps(dedupeRsvps(rSnap.docs.map(d => ({ id: d.id, ...d.data() }))))
     } catch (e) { console.error(e) }
     setLoading(false)
 
