@@ -30,7 +30,10 @@ import VenueSeatFinder from "./pages/VenueSeatFinder"
 import CheckIn from "./pages/CheckIn"
 import VenueCheckIn from "./pages/VenueCheckIn"
 import NotFound from "./pages/NotFound"
+import Privacy from "./pages/Privacy"
 import PixelPageView from "./components/PixelPageView"
+import AnalyticsPageView from "./components/AnalyticsPageView"
+import CookieConsent from "./components/CookieConsent"
 import { useAuthRole } from "./hooks/useAuthRole"
 import { auth as ownerAuth, venueAuth } from "./firebase"
 
@@ -98,6 +101,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <PixelPageView />
+      <AnalyticsPageView />
+      <CookieConsent />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/demo" element={<DarkLuxury override={DEMO_FEATURE_OVERRIDE} />} />
@@ -131,6 +136,7 @@ export default function App() {
         {/* Old paths from before the Event Partner Portal rename — keep working for any link already sent out. */}
         <Route path="/venue/login" element={<Navigate to="/partner/login" />} />
         <Route path="/venue" element={<Navigate to="/partner" />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
