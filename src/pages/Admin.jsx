@@ -4,7 +4,19 @@ import { db, auth as ownerAuth } from "../firebase"
 import { signOut } from "firebase/auth"
 import { motion, AnimatePresence } from "framer-motion"
 import SeatingPanel from "../components/SeatingPanel"
+import QRCode from "qrcode"
 import DarkSelect from "../components/DarkSelect"
+
+// Shared by every "Invitation is LIVE!" panel's QR buttons (wedding, birthday,
+// occasion) — generates a QR PNG for any link and triggers a download, e.g.
+// for a planner to print on thank-you cards next to the memory wall link.
+async function downloadQrFor(url, filename) {
+  const dataUrl = await QRCode.toDataURL(url, { width: 600, margin: 2, color: { dark: "#0c0b09", light: "#ffffff" } })
+  const a = document.createElement("a")
+  a.href = dataUrl
+  a.download = filename
+  a.click()
+}
 
 // Order.jsx's time fields now use <input type="time">, which stores 24h "HH:MM" —
 // convert to a 12h "h:mm AM/PM" string for display on the invitation. Older orders
@@ -637,6 +649,12 @@ function BuildInvitationModal({ order }) {
               <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}`).then(() => alert("Memory wall link copied!"))}
                 className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
                 📸 Copy Memories
+              </button>
+            )}
+            {extraData.memoriesEnabled && (
+              <button onClick={() => downloadQrFor(`https://www.lumivite.net/memories/${slug}`, `memory-wall-qr-${slug}.png`)}
+                className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
+                📱 Download Memory Wall QR
               </button>
             )}
             <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/seating/${slug}`).then(() => alert("Seating link copied!"))}
@@ -1643,6 +1661,18 @@ function BuildBirthdayModal({ order }) {
               className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
               📊 Copy Dashboard
             </button>
+            {extraData.memoriesEnabled && (
+              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}`).then(() => alert("Memory wall link copied!"))}
+                className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
+                📸 Copy Memories
+              </button>
+            )}
+            {extraData.memoriesEnabled && (
+              <button onClick={() => downloadQrFor(`https://www.lumivite.net/memories/${slug}`, `memory-wall-qr-${slug}.png`)}
+                className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
+                📱 Download Memory Wall QR
+              </button>
+            )}
             <a href={`https://wa.me/${order.yourPhone?.replace(/[^0-9]/g,"")}?text=${encodeURIComponent(`Hi ${order.yourName}! 🎂 ${order.groomName}'s birthday invitation is ready!\n\n📩 Invitation link (share with guests):\n${previewUrl}\n\n📊 Your RSVP dashboard (see who's attending):\n${dashboardUrl}\n\n🤍 Lumivite`)}`}
               target="_blank" rel="noopener noreferrer"
               className="text-xs px-3 py-2 rounded-xl text-black font-medium transition"
@@ -2265,6 +2295,18 @@ function BuildOccasionModal({ order }) {
               className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
               📊 Copy Dashboard
             </button>
+            {extraData.memoriesEnabled && (
+              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}`).then(() => alert("Memory wall link copied!"))}
+                className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
+                📸 Copy Memories
+              </button>
+            )}
+            {extraData.memoriesEnabled && (
+              <button onClick={() => downloadQrFor(`https://www.lumivite.net/memories/${slug}`, `memory-wall-qr-${slug}.png`)}
+                className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
+                📱 Download Memory Wall QR
+              </button>
+            )}
             <a href={`https://wa.me/${order.yourPhone?.replace(/[^0-9]/g,"")}?text=${encodeURIComponent(`Hi ${order.yourName}! ${extraData.icon} Your ${order.eventType || "event"} invitation is ready!\n\n📩 Invitation link (share with guests):\n${previewUrl}\n\n📊 Your RSVP dashboard (see who's attending):\n${dashboardUrl}\n\n🤍 Lumivite`)}`}
               target="_blank" rel="noopener noreferrer"
               className="text-xs px-3 py-2 rounded-xl text-black font-medium transition"
