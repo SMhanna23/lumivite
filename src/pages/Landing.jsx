@@ -652,8 +652,27 @@ export default function Landing() {
         </motion.div>
       </section>
 
-      <footer className="text-center py-8 text-white/20 text-xs border-t border-white/5">
-        © {new Date().getFullYear()} Lumivite · Digital Wedding Invitations · Lebanon & Worldwide
+      <footer className="text-center py-8 px-6 text-white/20 text-xs border-t border-white/5">
+        <a href="https://www.instagram.com/lumivitewedding/" target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium transition hover:opacity-80 mb-5"
+          style={{ background: "rgba(196,163,90,0.08)", border: "1px solid rgba(196,163,90,0.25)", color: "#c9a96e" }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="igGradLanding" x1="0" y1="24" x2="24" y2="0">
+                <stop offset="0%" stopColor="#feda75" />
+                <stop offset="25%" stopColor="#fa7e1e" />
+                <stop offset="50%" stopColor="#d62976" />
+                <stop offset="75%" stopColor="#962fbf" />
+                <stop offset="100%" stopColor="#4f5bd5" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="20" height="20" rx="6" stroke="url(#igGradLanding)" strokeWidth="2" />
+            <circle cx="12" cy="12" r="4.2" stroke="url(#igGradLanding)" strokeWidth="2" />
+            <circle cx="17.2" cy="6.8" r="1.1" fill="url(#igGradLanding)" />
+          </svg>
+          @lumivitewedding on Instagram
+        </a>
+        <p>© {new Date().getFullYear()} Lumivite · Digital Wedding Invitations · Lebanon & Worldwide</p>
       </footer>
 
       {/* Floating WhatsApp Button */}
