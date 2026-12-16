@@ -17,6 +17,7 @@ import PlannerOrder from "./pages/PlannerOrder"
 import Dashboard from "./pages/Dashboard"
 import DemoDashboard from "./pages/DemoDashboard"
 import Memories from "./pages/Memories"
+import MemoriesView from "./pages/MemoriesView"
 import SeatFinder from "./pages/SeatFinder"
 import SeatingLink from "./pages/SeatingLink"
 import MyOrder from "./pages/MyOrder"
@@ -114,6 +115,7 @@ export default function App() {
         <Route path="/dashboard/:slug" element={<Dashboard />} />
         <Route path="/demo-dashboard" element={<DemoDashboard />} />
         <Route path="/memories/:slug" element={<Memories />} />
+        <Route path="/memories/:slug/view" element={<MemoriesView />} />
         <Route path="/seat/:slug" element={<SeatFinder />} />
         <Route path="/seating/:slug" element={<SeatingLink />} />
         <Route path="/vendor/:venueId/:eventId" element={<VendorLink />} />

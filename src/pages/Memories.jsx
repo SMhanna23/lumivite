@@ -8,7 +8,6 @@ export default function Memories() {
   const { slug } = useParams()
   const isDemo = slug?.startsWith("demo")
   const [wedding, setWedding] = useState(null)
-  const [memories, setMemories] = useState([])
   const [status, setStatus] = useState("loading")
   const [guestName, setGuestName] = useState("")
   const [uploading, setUploading] = useState(false)
@@ -27,12 +26,6 @@ export default function Memories() {
             setWedding(d)
           }
         }
-        const mSnap = await getDocs(query(collection(db, "memories"), where("slug", "==", slug)))
-        setMemories(
-          mSnap.docs
-            .map(d => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => (b.uploadedAt?.seconds || 0) - (a.uploadedAt?.seconds || 0))
-        )
         setStatus("ready")
       } catch {
         setStatus("ready")
@@ -64,12 +57,7 @@ export default function Memories() {
           uploadedAt: serverTimestamp(),
         })
       ))
-      setMemories(prev => [
-        ...urls.map(url => ({ url, guestName: guestName.trim() || "A Guest", id: Math.random().toString() })),
-        ...prev,
-      ])
       setJustUploaded(true)
-      setTimeout(() => setJustUploaded(false), 3000)
     } catch (e) {
       setUploadError("Upload failed: " + e.message)
       setTimeout(() => setUploadError(""), 4000)
@@ -139,40 +127,36 @@ export default function Memories() {
           <p className="text-white/20 text-xs text-center mt-2">You can select multiple photos at once</p>
         </motion.div>
 
-        {/* Gallery */}
-        {memories.length > 0 ? (
-          <>
-            <p className="text-[#c4a35a] text-xs tracking-widest uppercase mb-4">
-              {memories.length} Memor{memories.length === 1 ? "y" : "ies"} Shared
-            </p>
-            <div className="columns-2 gap-3">
-              {memories.map((m, i) => (
-                <motion.div key={m.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: Math.min(i * 0.04, 0.4) }}
-                  className="break-inside-avoid mb-3 rounded-xl overflow-hidden relative group">
-                  <img src={m.url} alt="memory" className="w-full object-cover" loading="lazy" />
-                  {m.guestName && m.guestName !== "A Guest" && (
-                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2 opacity-0 group-hover:opacity-100 transition">
-                      <p className="text-white text-xs">{m.guestName}</p>
-                    </div>
-                  )}
-                </motion.div>
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className="text-center py-16">
-            <p className="text-4xl mb-4">📸</p>
-            <p className="text-white/20 text-sm">Be the first to share a memory!</p>
-          </div>
-        )}
+        <p className="text-center text-white/20 text-xs">
+          Your photos go straight to {couple} — only they can see them here. 🤍
+        </p>
       </div>
 
       <footer className="text-center py-8 text-white/20 text-xs border-t border-white/5">
         Made with ✦ by <span style={{ color: "#c4a35a" }}>Lumivite</span>
       </footer>
+
+      {justUploaded && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-6"
+          style={{ background: "rgba(0,0,0,0.6)" }}
+          onClick={() => setJustUploaded(false)}>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="rounded-2xl p-8 text-center max-w-xs"
+            style={{ background: "#16130c", border: "1px solid rgba(196,163,90,0.3)" }}
+            onClick={e => e.stopPropagation()}>
+            <p className="text-5xl mb-4">✓</p>
+            <p className="text-white font-serif text-xl mb-2">Thank you!</p>
+            <p className="text-white/50 text-sm mb-6">Your photos were shared successfully 🤍</p>
+            <button onClick={() => setJustUploaded(false)}
+              className="w-full py-3 rounded-xl text-sm font-medium"
+              style={{ background: "rgba(196,163,90,0.12)", border: "1px solid rgba(196,163,90,0.35)", color: "#c4a35a" }}>
+              Done
+            </button>
+          </motion.div>
+        </div>
+      )}
     </div>
   )
 }

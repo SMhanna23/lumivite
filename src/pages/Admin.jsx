@@ -625,9 +625,16 @@ function BuildInvitationModal({ order }) {
             </div>
             {extraData.memoriesEnabled && (
               <div>
-                <p className="text-white/30 text-xs mb-1">📸 Memory Wall (share with guests on the day)</p>
+                <p className="text-white/30 text-xs mb-1">📸 Memory Wall — Upload (QR / share with guests on the day)</p>
                 <a href={`https://www.lumivite.net/memories/${slug}`} target="_blank" rel="noopener noreferrer"
                   className="text-[#c9a96e] text-xs underline break-all">https://www.lumivite.net/memories/{slug}</a>
+              </div>
+            )}
+            {extraData.memoriesEnabled && (
+              <div>
+                <p className="text-white/30 text-xs mb-1">👀 Memory Wall — View (private, send to the couple)</p>
+                <a href={`https://www.lumivite.net/memories/${slug}/view`} target="_blank" rel="noopener noreferrer"
+                  className="text-[#c9a96e] text-xs underline break-all">https://www.lumivite.net/memories/{slug}/view</a>
               </div>
             )}
             <div>
@@ -646,15 +653,21 @@ function BuildInvitationModal({ order }) {
               📊 Copy Dashboard
             </button>
             {extraData.memoriesEnabled && (
-              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}`).then(() => alert("Memory wall link copied!"))}
+              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}`).then(() => alert("Memory wall upload link copied!"))}
                 className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
-                📸 Copy Memories
+                📸 Copy Upload Link
               </button>
             )}
             {extraData.memoriesEnabled && (
               <button onClick={() => downloadQrFor(`https://www.lumivite.net/memories/${slug}`, `memory-wall-qr-${slug}.png`)}
                 className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
                 📱 Download Memory Wall QR
+              </button>
+            )}
+            {extraData.memoriesEnabled && (
+              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}/view`).then(() => alert("Memory wall view link (for the couple) copied!"))}
+                className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
+                👀 Copy View Link
               </button>
             )}
             <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/seating/${slug}`).then(() => alert("Seating link copied!"))}
@@ -1646,9 +1659,16 @@ function BuildBirthdayModal({ order }) {
             </div>
             {extraData.memoriesEnabled && (
               <div>
-                <p className="text-white/30 text-xs mb-1">📸 Memory Wall</p>
+                <p className="text-white/30 text-xs mb-1">📸 Memory Wall — Upload (QR / share with guests)</p>
                 <a href={`https://www.lumivite.net/memories/${slug}`} target="_blank" rel="noopener noreferrer"
                   className="text-[#c9a96e] text-xs underline break-all">https://www.lumivite.net/memories/{slug}</a>
+              </div>
+            )}
+            {extraData.memoriesEnabled && (
+              <div>
+                <p className="text-white/30 text-xs mb-1">👀 Memory Wall — View (private, send to the client)</p>
+                <a href={`https://www.lumivite.net/memories/${slug}/view`} target="_blank" rel="noopener noreferrer"
+                  className="text-[#c9a96e] text-xs underline break-all">https://www.lumivite.net/memories/{slug}/view</a>
               </div>
             )}
           </div>
@@ -1662,15 +1682,21 @@ function BuildBirthdayModal({ order }) {
               📊 Copy Dashboard
             </button>
             {extraData.memoriesEnabled && (
-              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}`).then(() => alert("Memory wall link copied!"))}
+              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}`).then(() => alert("Memory wall upload link copied!"))}
                 className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
-                📸 Copy Memories
+                📸 Copy Upload Link
               </button>
             )}
             {extraData.memoriesEnabled && (
               <button onClick={() => downloadQrFor(`https://www.lumivite.net/memories/${slug}`, `memory-wall-qr-${slug}.png`)}
                 className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
                 📱 Download Memory Wall QR
+              </button>
+            )}
+            {extraData.memoriesEnabled && (
+              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}/view`).then(() => alert("Memory wall view link (for the client) copied!"))}
+                className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
+                👀 Copy View Link
               </button>
             )}
             <a href={`https://wa.me/${order.yourPhone?.replace(/[^0-9]/g,"")}?text=${encodeURIComponent(`Hi ${order.yourName}! 🎂 ${order.groomName}'s birthday invitation is ready!\n\n📩 Invitation link (share with guests):\n${previewUrl}\n\n📊 Your RSVP dashboard (see who's attending):\n${dashboardUrl}\n\n🤍 Lumivite`)}`}
@@ -2280,9 +2306,16 @@ function BuildOccasionModal({ order }) {
             </div>
             {extraData.memoriesEnabled && (
               <div>
-                <p className="text-white/30 text-xs mb-1">📸 Memory Wall</p>
+                <p className="text-white/30 text-xs mb-1">📸 Memory Wall — Upload (QR / share with guests)</p>
                 <a href={`https://www.lumivite.net/memories/${slug}`} target="_blank" rel="noopener noreferrer"
                   className="text-[#c9a96e] text-xs underline break-all">https://www.lumivite.net/memories/{slug}</a>
+              </div>
+            )}
+            {extraData.memoriesEnabled && (
+              <div>
+                <p className="text-white/30 text-xs mb-1">👀 Memory Wall — View (private, send to the client)</p>
+                <a href={`https://www.lumivite.net/memories/${slug}/view`} target="_blank" rel="noopener noreferrer"
+                  className="text-[#c9a96e] text-xs underline break-all">https://www.lumivite.net/memories/{slug}/view</a>
               </div>
             )}
           </div>
@@ -2296,15 +2329,21 @@ function BuildOccasionModal({ order }) {
               📊 Copy Dashboard
             </button>
             {extraData.memoriesEnabled && (
-              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}`).then(() => alert("Memory wall link copied!"))}
+              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}`).then(() => alert("Memory wall upload link copied!"))}
                 className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
-                📸 Copy Memories
+                📸 Copy Upload Link
               </button>
             )}
             {extraData.memoriesEnabled && (
               <button onClick={() => downloadQrFor(`https://www.lumivite.net/memories/${slug}`, `memory-wall-qr-${slug}.png`)}
                 className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
                 📱 Download Memory Wall QR
+              </button>
+            )}
+            {extraData.memoriesEnabled && (
+              <button onClick={() => navigator.clipboard.writeText(`https://www.lumivite.net/memories/${slug}/view`).then(() => alert("Memory wall view link (for the client) copied!"))}
+                className="text-xs px-3 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
+                👀 Copy View Link
               </button>
             )}
             <a href={`https://wa.me/${order.yourPhone?.replace(/[^0-9]/g,"")}?text=${encodeURIComponent(`Hi ${order.yourName}! ${extraData.icon} Your ${order.eventType || "event"} invitation is ready!\n\n📩 Invitation link (share with guests):\n${previewUrl}\n\n📊 Your RSVP dashboard (see who's attending):\n${dashboardUrl}\n\n🤍 Lumivite`)}`}
