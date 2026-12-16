@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import { useParams } from "react-router-dom"
-import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore"
+import { doc, getDoc, collection, query, where, getDocs, deleteDoc } from "firebase/firestore"
 import { db } from "../firebase"
 import { motion } from "framer-motion"
 import JSZip from "jszip"
@@ -111,6 +111,17 @@ export default function MemoriesView() {
     })
   }
 
+  const handleDelete = async (m) => {
+    if (!window.confirm("Delete this photo? This can't be undone.")) return
+    try {
+      await deleteDoc(doc(db, "memories", m.id))
+      setMemories(prev => prev.filter(x => x.id !== m.id))
+      setActiveIndex(null)
+    } catch {
+      alert("Couldn't delete this photo — please try again.")
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#0c0b09] text-white" style={{ fontFamily: "'Jost', sans-serif" }}>
 
@@ -145,13 +156,22 @@ export default function MemoriesView() {
                   className="break-inside-avoid mb-3 rounded-xl overflow-hidden relative group cursor-pointer"
                   onClick={() => setActiveIndex(i)}>
                   <img src={m.url} alt="memory" className="w-full object-cover" loading="lazy" />
-                  <button
-                    onClick={e => { e.stopPropagation(); downloadImage(m.url, `${slug}-memory-${i + 1}.jpg`) }}
-                    className="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-sm opacity-0 group-hover:opacity-100 transition"
-                    style={{ background: "rgba(12,11,9,0.75)", border: "1px solid rgba(196,163,90,0.4)" }}
-                    title="Download photo">
-                    ⬇
-                  </button>
+                  <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition">
+                    <button
+                      onClick={e => { e.stopPropagation(); downloadImage(m.url, `${slug}-memory-${i + 1}.jpg`) }}
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-sm"
+                      style={{ background: "rgba(12,11,9,0.75)", border: "1px solid rgba(196,163,90,0.4)" }}
+                      title="Download photo">
+                      ⬇
+                    </button>
+                    <button
+                      onClick={e => { e.stopPropagation(); handleDelete(m) }}
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-sm"
+                      style={{ background: "rgba(12,11,9,0.75)", border: "1px solid rgba(239,68,68,0.4)", color: "#ef4444" }}
+                      title="Delete photo">
+                      🗑
+                    </button>
+                  </div>
                   {m.guestName && m.guestName !== "A Guest" && (
                     <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2 opacity-0 group-hover:opacity-100 transition">
                       <p className="text-white text-xs">{m.guestName}</p>
@@ -206,12 +226,20 @@ export default function MemoriesView() {
             {active.guestName && active.guestName !== "A Guest" && (
               <p className="text-white/50 text-sm">Shared by {active.guestName}</p>
             )}
-            <button
-              onClick={() => downloadImage(active.url, `${slug}-memory-${activeIndex + 1}.jpg`)}
-              className="px-5 py-2.5 rounded-xl text-sm font-medium"
-              style={{ background: "rgba(196,163,90,0.12)", border: "1px solid rgba(196,163,90,0.35)", color: "#c4a35a" }}>
-              ⬇ Download Photo
-            </button>
+            <div className="flex gap-3">
+              <button
+                onClick={() => downloadImage(active.url, `${slug}-memory-${activeIndex + 1}.jpg`)}
+                className="px-5 py-2.5 rounded-xl text-sm font-medium"
+                style={{ background: "rgba(196,163,90,0.12)", border: "1px solid rgba(196,163,90,0.35)", color: "#c4a35a" }}>
+                ⬇ Download Photo
+              </button>
+              <button
+                onClick={() => handleDelete(active)}
+                className="px-5 py-2.5 rounded-xl text-sm font-medium"
+                style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.35)", color: "#ef4444" }}>
+                🗑 Delete
+              </button>
+            </div>
             <p className="text-white/20 text-xs">On mobile, you can also press and hold the photo to save it</p>
           </div>
         </div>
