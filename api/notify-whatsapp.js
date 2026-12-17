@@ -32,15 +32,8 @@ export default async function handler(req, res) {
   // actually delivering the WhatsApp message (an expired bot session, for
   // example), so its response can't be trusted as the only signal. Email is
   // the one channel here that reliably confirms delivery either way.
-  const emailResult = await sendOwnerAlertEmail(text).catch(e => ({ ok: false, error: String(e) }))
-  const emailOk = emailResult.ok
-  return res.status(whatsappOk || emailOk ? 200 : 502).json({
-    ok: whatsappOk || emailOk,
-    whatsapp: whatsappOk,
-    email: emailOk,
-    // TEMPORARY debug detail — remove once the email path is confirmed working.
-    emailDebug: emailOk ? undefined : emailResult,
-  })
+  const emailOk = await sendOwnerAlertEmail(text).then(r => r.ok).catch(() => false)
+  return res.status(whatsappOk || emailOk ? 200 : 502).json({ ok: whatsappOk || emailOk, whatsapp: whatsappOk, email: emailOk })
 }
 
 async function sendOwnerAlertEmail(message) {
