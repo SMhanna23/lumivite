@@ -1387,7 +1387,7 @@ function BuildInvitationModal({ order }) {
                       })
                     }}
                     className="relative aspect-square rounded-lg overflow-hidden group cursor-grab active:cursor-grabbing">
-                    <img src={url} alt={`photo ${i+1}`} className="w-full h-full object-cover object-top pointer-events-none" />
+                    <img src={url} alt={`Gallery photo ${i+1}`} className="w-full h-full object-cover object-top pointer-events-none" />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition" />
                     <div className="absolute top-1 left-1 bg-black/60 text-white/60 text-xs w-5 h-5 rounded-full flex items-center justify-center font-medium">
                       {i + 1}
@@ -2013,7 +2013,7 @@ function BuildBirthdayModal({ order }) {
                 onChange={e => e.target.files[0] && uploadOne(e.target.files[0], setUploadingHero, setHeroPhoto)} />
               {heroPhoto && (
                 <div className="relative aspect-square rounded-lg overflow-hidden mb-2 group">
-                  <img src={heroPhoto} alt="hero" className="w-full h-full object-cover" />
+                  <img src={heroPhoto} alt="Invitation hero photo" className="w-full h-full object-cover" />
                   <button onClick={() => setHeroPhoto("")}
                     className="absolute top-1 right-1 bg-black/70 text-white text-xs w-5 h-5 rounded-full opacity-0 group-hover:opacity-100 transition flex items-center justify-center">×</button>
                 </div>
@@ -2029,7 +2029,7 @@ function BuildBirthdayModal({ order }) {
                 onChange={e => e.target.files[0] && uploadOne(e.target.files[0], setUploadingVenue, setVenuePhoto)} />
               {venuePhoto && (
                 <div className="relative aspect-square rounded-lg overflow-hidden mb-2 group">
-                  <img src={venuePhoto} alt="venue" className="w-full h-full object-cover" />
+                  <img src={venuePhoto} alt="Venue photo" className="w-full h-full object-cover" />
                   <button onClick={() => setVenuePhoto("")}
                     className="absolute top-1 right-1 bg-black/70 text-white text-xs w-5 h-5 rounded-full opacity-0 group-hover:opacity-100 transition flex items-center justify-center">×</button>
                 </div>
@@ -2689,7 +2689,7 @@ function BuildOccasionModal({ order }) {
                 onChange={e => e.target.files[0] && uploadOne(e.target.files[0], setUploadingHero, setHeroPhoto)} />
               {heroPhoto && (
                 <div className="relative aspect-square rounded-lg overflow-hidden mb-2 group">
-                  <img src={heroPhoto} alt="hero" className="w-full h-full object-cover" />
+                  <img src={heroPhoto} alt="Invitation hero photo" className="w-full h-full object-cover" />
                   <button onClick={() => setHeroPhoto("")}
                     className="absolute top-1 right-1 bg-black/70 text-white text-xs w-5 h-5 rounded-full opacity-0 group-hover:opacity-100 transition flex items-center justify-center">×</button>
                 </div>
@@ -2705,7 +2705,7 @@ function BuildOccasionModal({ order }) {
                 onChange={e => e.target.files[0] && uploadOne(e.target.files[0], setUploadingVenue, setVenuePhoto)} />
               {venuePhoto && (
                 <div className="relative aspect-square rounded-lg overflow-hidden mb-2 group">
-                  <img src={venuePhoto} alt="venue" className="w-full h-full object-cover" />
+                  <img src={venuePhoto} alt="Venue photo" className="w-full h-full object-cover" />
                   <button onClick={() => setVenuePhoto("")}
                     className="absolute top-1 right-1 bg-black/70 text-white text-xs w-5 h-5 rounded-full opacity-0 group-hover:opacity-100 transition flex items-center justify-center">×</button>
                 </div>

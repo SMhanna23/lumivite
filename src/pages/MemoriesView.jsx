@@ -155,7 +155,7 @@ export default function MemoriesView() {
                   transition={{ delay: Math.min(i * 0.04, 0.4) }}
                   className="break-inside-avoid mb-3 rounded-xl overflow-hidden relative group cursor-pointer"
                   onClick={() => setActiveIndex(i)}>
-                  <img src={m.url} alt="memory" className="w-full object-cover" loading="lazy" />
+                  <img src={m.url} alt={m.guestName ? `Photo shared by ${m.guestName}` : "Guest photo"} className="w-full object-cover" loading="lazy" />
                   <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition">
                     <button
                       onClick={e => { e.stopPropagation(); downloadImage(m.url, `${slug}-memory-${i + 1}.jpg`) }}
@@ -219,7 +219,7 @@ export default function MemoriesView() {
             </button>
           )}
 
-          <img src={active.url} alt="memory" className="max-w-full max-h-[75vh] rounded-xl object-contain"
+          <img src={active.url} alt={active.guestName ? `Photo shared by ${active.guestName}` : "Guest photo"} className="max-w-full max-h-[75vh] rounded-xl object-contain"
             onClick={e => e.stopPropagation()} />
 
           <div className="flex flex-col items-center gap-2 mt-5" onClick={e => e.stopPropagation()}>

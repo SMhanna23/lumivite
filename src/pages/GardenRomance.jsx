@@ -522,7 +522,7 @@ export default function GardenRomance({ override = null }) {
           viewport={{ once: true }}
           style={{ cursor: "pointer" }}>
           <div className="bg-white p-3 pb-12" style={{ boxShadow: "0 12px 40px rgb(var(--accent-rgb)/0.3)" }}>
-            <img src={photos[0]} alt="moment 1" className="w-full" loading="lazy" />
+            <img src={photos[0]} alt={`${WEDDING.groom} and ${WEDDING.bride}`} className="w-full" loading="lazy" />
           </div>
         </motion.div>
       </section>}
@@ -633,7 +633,7 @@ export default function GardenRomance({ override = null }) {
               viewport={{ once: true }}
               style={{ cursor: "pointer" }}>
               <div className="bg-white p-2 pb-12" style={{ boxShadow: "0 10px 40px rgb(var(--accent-rgb)/0.3)" }}>
-                <img src={src} alt={`moment ${i + 2}`} className="w-full" loading="lazy" />
+                <img src={src} alt={`${WEDDING.groom} and ${WEDDING.bride} — photo ${i + 2}`} className="w-full" loading="lazy" />
               </div>
             </motion.div>
           ))}
@@ -695,7 +695,7 @@ export default function GardenRomance({ override = null }) {
                   className={isOrphan ? "col-span-2 md:col-span-1" : ""}
                   style={{ cursor: "pointer" }}>
                   <div className={`bg-white p-2 pb-10 ${isOrphan ? "w-1/2 md:w-full mx-auto" : ""}`} style={{ boxShadow: "0 8px 32px rgb(var(--accent-rgb)/0.25)" }}>
-                    <img src={src} alt={`moment ${i + 4}`} className="w-full" loading="lazy" />
+                    <img src={src} alt={`${WEDDING.groom} and ${WEDDING.bride} — photo ${i + 4}`} className="w-full" loading="lazy" />
                   </div>
                 </motion.div>
               )
