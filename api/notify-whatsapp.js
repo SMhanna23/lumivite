@@ -17,11 +17,46 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "Notification service not configured" })
   }
 
+  let whatsappOk = false
   try {
     const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(apikey)}`
-    await fetch(url)
-    res.status(200).json({ ok: true })
-  } catch (e) {
-    res.status(502).json({ error: "Failed to send notification" })
+    const whatsappRes = await fetch(url)
+    const body = await whatsappRes.text()
+    // CallMeBot almost always replies with HTTP 200 even when it fails (bad API
+    // key, rate-limited, session expired) — the only reliable signal is the
+    // response text, which contains "Error" on every failure mode it has.
+    whatsappOk = whatsappRes.ok && !/error/i.test(body)
+  } catch {
+    whatsappOk = false
   }
+
+  if (whatsappOk) {
+    return res.status(200).json({ ok: true })
+  }
+
+  // WhatsApp failed — fall back to an email alert so a failed/rate-limited
+  // CallMeBot call doesn't mean the owner never hears about a new order/RSVP.
+  const emailOk = await sendOwnerAlertEmail(text).catch(() => false)
+  return res.status(emailOk ? 200 : 502).json({ ok: emailOk, whatsapp: false, email: emailOk })
+}
+
+async function sendOwnerAlertEmail(message) {
+  const serviceId = process.env.VITE_EMAILJS_SERVICE_ID
+  const templateId = process.env.EMAILJS_OWNER_ALERT_TEMPLATE_ID
+  const privateKey = process.env.EMAILJS_PRIVATE_KEY
+  const publicKey = process.env.VITE_EMAILJS_PUBLIC_KEY
+  if (!serviceId || !templateId || !privateKey || !publicKey) return false
+
+  const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      service_id: serviceId,
+      template_id: templateId,
+      user_id: publicKey,
+      accessToken: privateKey,
+      template_params: { message },
+    }),
+  })
+  return res.ok
 }
