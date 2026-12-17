@@ -241,13 +241,6 @@ export default function RoseGoldBlush({ override = null }) {
         ...(requireEventChoice ? { eventChoice } : {}),
         createdAt: serverTimestamp()
       })
-      const chosenOption = requireEventChoice ? eventOptions.find(o => o.id === eventChoice) : null
-      const msg = `${attending ? "✅" : "❌"} New RSVP on Lumivite!\n👤 ${name}\n💒 ${WEDDING.groom} & ${WEDDING.bride}\n${attending ? `✅ Attending (${persons} person${persons > 1 ? "s" : ""})` : "❌ Declined"}${chosenOption ? `\n📍 ${chosenOption.label}` : ""}${wishes ? `\n💬 "${wishes}"` : ""}`
-      fetch("/api/notify-whatsapp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: msg }),
-      }).catch(() => {})
       setStatus("success")
     } catch (e) { setStatus("error") }
   }

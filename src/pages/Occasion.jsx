@@ -157,13 +157,6 @@ export default function Occasion({ override = null }) {
         slug: EVENT.slug || null,
         createdAt: serverTimestamp()
       })
-      const emoji = attending ? "✅" : "❌"
-      const msg = `${emoji} New RSVP on Lumivite!\n👤 ${name}\n${EVENT.icon} ${EVENT.title} — ${EVENT.eventType}\n${attending ? `✅ Attending (${persons} person${persons > 1 ? "s" : ""})` : "❌ Declined"}${wishes ? `\n💬 "${wishes}"` : ""}`
-      fetch("/api/notify-whatsapp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: msg }),
-      }).catch(() => {})
       setStatus("success")
     } catch {
       setStatus("error")

@@ -240,16 +240,6 @@ export default function GardenRomance({ override = null }) {
         createdAt: serverTimestamp()
       })
 
-      // WhatsApp notification
-      const emoji = attending ? "✅" : "❌"
-      const chosenOption = requireEventChoice ? eventOptions.find(o => o.id === eventChoice) : null
-      const msg = `${emoji} New RSVP on Lumivite!\n👤 ${name}\n💒 ${WEDDING.groom} & ${WEDDING.bride}\n${attending ? `✅ Attending (${persons} person${persons > 1 ? "s" : ""})` : "❌ Declined"}${chosenOption ? `\n📍 ${chosenOption.label}` : ""}${wishes ? `\n💬 "${wishes}"` : ""}`
-      fetch("/api/notify-whatsapp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: msg }),
-      }).catch(() => {})
-
       setStatus("success")
     } catch {
       setStatus("error")

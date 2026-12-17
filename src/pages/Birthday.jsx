@@ -153,13 +153,6 @@ export default function Birthday({ override = null }) {
         slug: CELEBRATION.slug || null,
         createdAt: serverTimestamp()
       })
-      const emoji = attending ? "✅" : "❌"
-      const msg = `${emoji} New RSVP on Lumivite!\n👤 ${name}\n🎂 ${CELEBRATION.name}'s ${CELEBRATION.age}th Birthday\n${attending ? `✅ Attending (${persons} person${persons > 1 ? "s" : ""})` : "❌ Declined"}${wishes ? `\n💬 "${wishes}"` : ""}`
-      fetch("/api/notify-whatsapp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: msg }),
-      }).catch(() => {})
       setStatus("success")
     } catch {
       setStatus("error")
