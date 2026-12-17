@@ -22,22 +22,18 @@ export default async function handler(req, res) {
     const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(apikey)}`
     const whatsappRes = await fetch(url)
     const body = await whatsappRes.text()
-    // CallMeBot almost always replies with HTTP 200 even when it fails (bad API
-    // key, rate-limited, session expired) — the only reliable signal is the
-    // response text, which contains "Error" on every failure mode it has.
     whatsappOk = whatsappRes.ok && !/error/i.test(body)
   } catch {
     whatsappOk = false
   }
 
-  if (whatsappOk) {
-    return res.status(200).json({ ok: true })
-  }
-
-  // WhatsApp failed — fall back to an email alert so a failed/rate-limited
-  // CallMeBot call doesn't mean the owner never hears about a new order/RSVP.
+  // Email is sent every time, not just when WhatsApp looks like it failed —
+  // CallMeBot can report success ("Message queued...") while silently never
+  // actually delivering the WhatsApp message (an expired bot session, for
+  // example), so its response can't be trusted as the only signal. Email is
+  // the one channel here that reliably confirms delivery either way.
   const emailOk = await sendOwnerAlertEmail(text).catch(() => false)
-  return res.status(emailOk ? 200 : 502).json({ ok: emailOk, whatsapp: false, email: emailOk })
+  return res.status(whatsappOk || emailOk ? 200 : 502).json({ ok: whatsappOk || emailOk, whatsapp: whatsappOk, email: emailOk })
 }
 
 async function sendOwnerAlertEmail(message) {
