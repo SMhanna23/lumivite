@@ -464,7 +464,7 @@ export default function Admin() {
           <p className="text-white/30 text-xs">Admin Dashboard</p>
         </div>
         <div className="flex items-center gap-3">
-          <button onClick={fetchAll} className="text-white/40 hover:text-white text-sm transition px-3 py-2 rounded-lg hover:bg-white/5">
+          <button onClick={() => fetchAll()} className="text-white/40 hover:text-white text-sm transition px-3 py-2 rounded-lg hover:bg-white/5">
             ↻ Refresh
           </button>
           <button onClick={downloadBackup} disabled={backingUp}
