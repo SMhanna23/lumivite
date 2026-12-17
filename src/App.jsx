@@ -34,6 +34,7 @@ import Privacy from "./pages/Privacy"
 import PixelPageView from "./components/PixelPageView"
 import AnalyticsPageView from "./components/AnalyticsPageView"
 import CookieConsent from "./components/CookieConsent"
+import RouteErrorBoundary from "./components/ErrorBoundary"
 import { useAuthRole } from "./hooks/useAuthRole"
 import { auth as ownerAuth, venueAuth } from "./firebase"
 
@@ -103,6 +104,7 @@ export default function App() {
       <PixelPageView />
       <AnalyticsPageView />
       <CookieConsent />
+      <RouteErrorBoundary>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/demo" element={<DarkLuxury override={DEMO_FEATURE_OVERRIDE} />} />
@@ -139,6 +141,7 @@ export default function App() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </RouteErrorBoundary>
     </BrowserRouter>
   )
 }
