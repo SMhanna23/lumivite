@@ -314,7 +314,7 @@ export default function Occasion({ override = null }) {
               className="bg-white/3 border border-white/10 rounded-2xl overflow-hidden transition" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
               {EVENT.venue.photo ? (
                 <div className="h-56 w-full overflow-hidden">
-                  <img src={EVENT.venue.photo} alt={EVENT.venue.place} className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700" />
+                  <img src={EVENT.venue.photo} alt={EVENT.venue.place} className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700" loading="lazy" />
                 </div>
               ) : (
                 <div className="h-20 w-full flex items-center justify-center" style={{ background: "linear-gradient(160deg, #10180f 0%, #0a1109 100%)" }}>

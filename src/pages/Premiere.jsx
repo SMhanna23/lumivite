@@ -615,7 +615,7 @@ export default function Premiere({ override = null }) {
             viewport={{ once: true }}
             style={{ cursor: "pointer" }}>
             <div className="bg-white p-3 pb-12" style={{ boxShadow: "0 12px 40px rgba(0,0,0,0.7)" }}>
-              <img src={photos[0]} alt="moment 1" className="w-full" />
+              <img src={photos[0]} alt="moment 1" className="w-full" loading="lazy" />
             </div>
           </motion.div>
         </section>}
@@ -671,7 +671,7 @@ export default function Premiere({ override = null }) {
                     className="bg-white/3 border border-white/10 rounded-2xl overflow-hidden transition"
                     style={{ borderColor: "rgba(255,255,255,0.1)" }}>
                     <div className="h-52 w-full overflow-hidden">
-                      <img src={photos[i + 2] || photos[0]} alt={v.place} className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700" />
+                      <img src={photos[i + 2] || photos[0]} alt={v.place} className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700" loading="lazy" />
                     </div>
                     <div className="p-6 text-center">
                       <p className="text-sm tracking-widest uppercase mb-2" style={{ color: GOLD }}>{ar ? v.labelAr : v.label}</p>
@@ -720,7 +720,7 @@ export default function Premiere({ override = null }) {
                 viewport={{ once: true }}
                 style={{ cursor: "pointer" }}>
                 <div className="bg-white p-2 pb-12" style={{ boxShadow: "0 10px 40px rgba(0,0,0,0.7)" }}>
-                  <img src={src} alt={`moment ${i + 2}`} className="w-full" />
+                  <img src={src} alt={`moment ${i + 2}`} className="w-full" loading="lazy" />
                 </div>
               </motion.div>
             ))}
@@ -780,7 +780,7 @@ export default function Premiere({ override = null }) {
                     className={isOrphan ? "col-span-2 md:col-span-1" : ""}
                     style={{ cursor: "pointer" }}>
                     <div className={`bg-white p-2 pb-10 ${isOrphan ? "w-1/2 md:w-full mx-auto" : ""}`} style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.6)" }}>
-                      <img src={src} alt={`moment ${i + 4}`} className="w-full" />
+                      <img src={src} alt={`moment ${i + 4}`} className="w-full" loading="lazy" />
                     </div>
                   </motion.div>
                 )

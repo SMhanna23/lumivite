@@ -305,7 +305,7 @@ export default function Birthday({ override = null }) {
               className="bg-white/3 border border-white/10 rounded-2xl overflow-hidden transition" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
               {CELEBRATION.venue.photo ? (
                 <div className="h-56 w-full overflow-hidden">
-                  <img src={CELEBRATION.venue.photo} alt={CELEBRATION.venue.place} className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700" />
+                  <img src={CELEBRATION.venue.photo} alt={CELEBRATION.venue.place} className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700" loading="lazy" />
                 </div>
               ) : (
                 <div className="h-20 w-full flex items-center justify-center" style={{ background: "linear-gradient(160deg, #1a140d 0%, #110d08 100%)" }}>
