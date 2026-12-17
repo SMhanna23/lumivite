@@ -168,8 +168,25 @@ export default function Admin() {
 
   useEffect(() => { fetchAll() }, [])
 
-  const fetchAll = async () => {
-    setLoading(true)
+  // Keeps Admin's data current without a manual click. Runs quietly in the
+  // background (no loading spinner, so it never interrupts whatever the
+  // admin is doing) and only while this tab is actually visible, so it
+  // doesn't burn Firestore reads for a tab left open in the background --
+  // it catches up immediately the moment the tab is switched back to.
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") fetchAll(true)
+    }, 30000)
+    const onVisible = () => { if (document.visibilityState === "visible") fetchAll(true) }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [])
+
+  const fetchAll = async (silent = false) => {
+    if (!silent) setLoading(true)
     try {
       const [oSnap, rSnap] = await Promise.all([
         getDocs(query(collection(db, "orders"), orderBy("createdAt", "desc"))),
@@ -178,7 +195,7 @@ export default function Admin() {
       setOrders(oSnap.docs.map(d => ({ id: d.id, ...d.data() })))
       setRsvps(dedupeRsvps(rSnap.docs.map(d => ({ id: d.id, ...d.data() }))))
     } catch (e) { console.error(e) }
-    setLoading(false)
+    if (!silent) setLoading(false)
 
     try {
       const token = await ownerAuth.currentUser.getIdToken()
