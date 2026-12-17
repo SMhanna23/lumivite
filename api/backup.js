@@ -2,6 +2,15 @@ import { initializeApp, getApps, cert } from "firebase-admin/app"
 import { getFirestore, Timestamp } from "firebase-admin/firestore"
 import { requireOwner } from "./_lib/auth.js"
 
+// Lets the daily automated backup (a scheduled task on the owner's own PC,
+// which can't sign in interactively to get a Firebase ID token) authenticate
+// with a long-lived shared secret instead. The "Download Backup" button in
+// Admin keeps using the normal owner login.
+function hasBackupKey(req) {
+  const key = req.headers["x-backup-key"]
+  return !!key && !!process.env.BACKUP_API_KEY && key === process.env.BACKUP_API_KEY
+}
+
 // Initialise Firebase Admin once per cold start
 if (!getApps().length) {
   try {
@@ -34,7 +43,7 @@ async function dumpCollection(col) {
 // Simple on purpose: no new infrastructure, and a file the owner saves
 // themselves is genuinely offsite the moment it downloads.
 export default async function handler(req, res) {
-  if (!(await requireOwner(req))) return res.status(401).json({ error: "Unauthorized" })
+  if (!hasBackupKey(req) && !(await requireOwner(req))) return res.status(401).json({ error: "Unauthorized" })
 
   try {
     const db = getFirestore()
