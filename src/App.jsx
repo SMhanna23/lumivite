@@ -1,36 +1,36 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, lazy, Suspense } from "react"
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
-import Landing from "./pages/Landing"
-import DarkLuxury from "./pages/DarkLuxury"
-import GardenRomance from "./pages/GardenRomance"
-import RoseGoldBlush from "./pages/RoseGoldBlush"
-import CinematicSandSeal from "./pages/CinematicSandSeal"
-import Premiere from "./pages/Premiere"
-import Birthday from "./pages/Birthday"
-import Occasion from "./pages/Occasion"
-import Invitation_Live from "./pages/Invitation_Live"
-import Admin from "./pages/Admin"
-import Login from "./pages/Login"
-import Order from "./pages/Order"
-import Gift from "./pages/Gift"
-import PlannerOrder from "./pages/PlannerOrder"
-import Dashboard from "./pages/Dashboard"
-import DemoDashboard from "./pages/DemoDashboard"
-import Memories from "./pages/Memories"
-import MemoriesView from "./pages/MemoriesView"
-import SeatFinder from "./pages/SeatFinder"
-import SeatingLink from "./pages/SeatingLink"
-import MyOrder from "./pages/MyOrder"
-import PartnerLogin from "./pages/PartnerLogin"
-import PartnerPortal from "./pages/PartnerPortal"
-import VendorLink from "./pages/VendorLink"
-import EventShareLink from "./pages/EventShareLink"
-import VenueSeatingLink from "./pages/VenueSeatingLink"
-import VenueSeatFinder from "./pages/VenueSeatFinder"
-import CheckIn from "./pages/CheckIn"
-import VenueCheckIn from "./pages/VenueCheckIn"
-import NotFound from "./pages/NotFound"
-import Privacy from "./pages/Privacy"
+const Landing = lazy(() => import("./pages/Landing"))
+const DarkLuxury = lazy(() => import("./pages/DarkLuxury"))
+const GardenRomance = lazy(() => import("./pages/GardenRomance"))
+const RoseGoldBlush = lazy(() => import("./pages/RoseGoldBlush"))
+const CinematicSandSeal = lazy(() => import("./pages/CinematicSandSeal"))
+const Premiere = lazy(() => import("./pages/Premiere"))
+const Birthday = lazy(() => import("./pages/Birthday"))
+const Occasion = lazy(() => import("./pages/Occasion"))
+const Invitation_Live = lazy(() => import("./pages/Invitation_Live"))
+const Admin = lazy(() => import("./pages/Admin"))
+const Login = lazy(() => import("./pages/Login"))
+const Order = lazy(() => import("./pages/Order"))
+const Gift = lazy(() => import("./pages/Gift"))
+const PlannerOrder = lazy(() => import("./pages/PlannerOrder"))
+const Dashboard = lazy(() => import("./pages/Dashboard"))
+const DemoDashboard = lazy(() => import("./pages/DemoDashboard"))
+const Memories = lazy(() => import("./pages/Memories"))
+const MemoriesView = lazy(() => import("./pages/MemoriesView"))
+const SeatFinder = lazy(() => import("./pages/SeatFinder"))
+const SeatingLink = lazy(() => import("./pages/SeatingLink"))
+const MyOrder = lazy(() => import("./pages/MyOrder"))
+const PartnerLogin = lazy(() => import("./pages/PartnerLogin"))
+const PartnerPortal = lazy(() => import("./pages/PartnerPortal"))
+const VendorLink = lazy(() => import("./pages/VendorLink"))
+const EventShareLink = lazy(() => import("./pages/EventShareLink"))
+const VenueSeatingLink = lazy(() => import("./pages/VenueSeatingLink"))
+const VenueSeatFinder = lazy(() => import("./pages/VenueSeatFinder"))
+const CheckIn = lazy(() => import("./pages/CheckIn"))
+const VenueCheckIn = lazy(() => import("./pages/VenueCheckIn"))
+const NotFound = lazy(() => import("./pages/NotFound"))
+const Privacy = lazy(() => import("./pages/Privacy"))
 import PixelPageView from "./components/PixelPageView"
 import AnalyticsPageView from "./components/AnalyticsPageView"
 import CookieConsent from "./components/CookieConsent"
@@ -105,6 +105,7 @@ export default function App() {
       <AnalyticsPageView />
       <CookieConsent />
       <RouteErrorBoundary>
+      <Suspense fallback={<div className="min-h-screen bg-[#0a0806]" />}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/demo" element={<DarkLuxury override={DEMO_FEATURE_OVERRIDE} />} />
@@ -141,6 +142,7 @@ export default function App() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
       </RouteErrorBoundary>
     </BrowserRouter>
   )
