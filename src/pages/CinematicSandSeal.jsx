@@ -779,6 +779,7 @@ function RSVPScreen({ w, ar, setLang, onReplay }) {
       await addDoc(collection(db, "rsvps"), {
         name, attending, wishes, persons,
         wedding: `${w.groom} & ${w.bride}`,
+        slug: w.slug || null,
         ...(requireEventChoice ? { eventChoice } : {}),
         createdAt: serverTimestamp()
       })

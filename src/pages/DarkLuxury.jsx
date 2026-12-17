@@ -236,6 +236,7 @@ export default function DarkLuxury({ override = null }) {
     await addDoc(collection(db, "rsvps"), {
       name, attending, wishes, persons,
       wedding: `${WEDDING.groom} & ${WEDDING.bride}`,
+      slug: WEDDING.slug || null,
       ...(requireEventChoice ? { eventChoice } : {}),
       createdAt: serverTimestamp()
     })

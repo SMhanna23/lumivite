@@ -154,6 +154,7 @@ export default function Occasion({ override = null }) {
       await addDoc(collection(db, "rsvps"), {
         name, attending, wishes, persons,
         wedding: `${EVENT.title} — ${EVENT.eventType}`,
+        slug: EVENT.slug || null,
         createdAt: serverTimestamp()
       })
       const emoji = attending ? "✅" : "❌"

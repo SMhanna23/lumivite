@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import SeatingPanel from "../components/SeatingPanel"
 import QRCode from "qrcode"
 import DarkSelect from "../components/DarkSelect"
+import { fetchRsvpsForWedding } from "../lib/rsvps"
 
 // Shared by every "Invitation is LIVE!" panel's QR buttons (wedding, birthday,
 // occasion) — generates a QR PNG for any link and triggers a download, e.g.
@@ -3009,15 +3010,18 @@ export default function Admin() {
       // Delete invitation
       await deleteDoc(doc(db, "invitations", slug)).catch(() => {})
 
-      // Delete all RSVPs for this wedding
-      const rsvpSnap = await getDocs(query(collection(db, "rsvps"), where("wedding", "==", weddingName)))
-      await Promise.all(rsvpSnap.docs.map(d => deleteDoc(doc(db, "rsvps", d.id))))
+      // Delete all RSVPs for this wedding — matched by slug (reliable even if the
+      // couple's name was edited after they started receiving RSVPs) as well as
+      // by the current name text (for RSVPs submitted before slugs were tracked).
+      const toDelete = await fetchRsvpsForWedding(slug, weddingName)
+      await Promise.all(toDelete.map(r => deleteDoc(doc(db, "rsvps", r.id))))
 
       // Delete the order
       await deleteDoc(doc(db, "orders", orderId))
 
+      const deletedIds = new Set(toDelete.map(r => r.id))
       setOrders(prev => prev.filter(o => o.id !== orderId))
-      setRsvps(prev => prev.filter(r => r.wedding !== weddingName))
+      setRsvps(prev => prev.filter(r => !deletedIds.has(r.id)))
       if (selectedOrder?.id === orderId) setSelectedOrder(null)
     } catch (e) { alert("Error: " + e.message) }
   }

@@ -3,6 +3,7 @@ import { motion } from "framer-motion"
 import { doc, getDoc, getDocs, query, collection, where } from "firebase/firestore"
 import { db } from "../firebase"
 import QRCode from "qrcode"
+import { fetchRsvpsForWedding } from "../lib/rsvps"
 
 const GOLD = "#c9a96e"
 const SIDE_COLOR = { groom: "#5b8def", bride: "#e8799e", mixed: GOLD }
@@ -243,8 +244,8 @@ export default function SeatingEditor({ docId, initialSeating, onSave, onClose, 
       const weddingName = inv.template === "birthday" ? `${inv.name}'s ${inv.age}th Birthday`
         : inv.template === "occasion" ? `${inv.title} — ${inv.eventType}`
         : `${inv.groom} & ${inv.bride}`
-      const rSnap = await getDocs(query(collection(db, "rsvps"), where("wedding", "==", weddingName)))
-      const confirmed = rSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.attending)
+      const fetched = await fetchRsvpsForWedding(docId, weddingName)
+      const confirmed = fetched.filter(r => r.attending)
       const existingNames = new Set(seating.guests.map(g => g.name.trim().toLowerCase()))
       const toAdd = confirmed
         .filter(r => !existingNames.has(r.name.trim().toLowerCase()))

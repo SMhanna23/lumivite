@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
-import { doc, getDoc, deleteDoc, collection, query, where, getDocs } from "firebase/firestore"
+import { doc, getDoc, deleteDoc } from "firebase/firestore"
 import { onAuthStateChanged } from "firebase/auth"
 import { db, auth as ownerAuth } from "../firebase"
 import { motion } from "framer-motion"
+import { fetchRsvpsForWedding } from "../lib/rsvps"
 
 const normalizeName = s => (s || "").trim().toLowerCase().replace(/\s+/g, " ")
 
@@ -66,8 +67,8 @@ export default function Dashboard() {
         const weddingName = inv.template === "birthday" ? `${inv.name}'s ${inv.age}th Birthday`
           : inv.template === "occasion" ? `${inv.title} — ${inv.eventType}`
           : `${inv.groom} & ${inv.bride}`
-        const rSnap = await getDocs(query(collection(db, "rsvps"), where("wedding", "==", weddingName)))
-        const sorted = rSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt?.toDate?.() - a.createdAt?.toDate?.())
+        const fetched = await fetchRsvpsForWedding(slug, weddingName)
+        const sorted = fetched.sort((a, b) => b.createdAt?.toDate?.() - a.createdAt?.toDate?.())
         // A guest can RSVP more than once (e.g. declines, then later changes their
         // mind) — each submission adds a new document rather than editing the old
         // one, so only the most recent per name should count/display. `sorted` is

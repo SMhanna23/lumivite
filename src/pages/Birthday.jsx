@@ -150,6 +150,7 @@ export default function Birthday({ override = null }) {
       await addDoc(collection(db, "rsvps"), {
         name, attending, wishes, persons,
         wedding: `${CELEBRATION.name}'s ${CELEBRATION.age}th Birthday`,
+        slug: CELEBRATION.slug || null,
         createdAt: serverTimestamp()
       })
       const emoji = attending ? "✅" : "❌"
