@@ -32,8 +32,15 @@ export default async function handler(req, res) {
   // actually delivering the WhatsApp message (an expired bot session, for
   // example), so its response can't be trusted as the only signal. Email is
   // the one channel here that reliably confirms delivery either way.
-  const emailOk = await sendOwnerAlertEmail(text).catch(() => false)
-  return res.status(whatsappOk || emailOk ? 200 : 502).json({ ok: whatsappOk || emailOk, whatsapp: whatsappOk, email: emailOk })
+  const emailResult = await sendOwnerAlertEmail(text).catch(e => ({ ok: false, error: String(e) }))
+  const emailOk = emailResult.ok
+  return res.status(whatsappOk || emailOk ? 200 : 502).json({
+    ok: whatsappOk || emailOk,
+    whatsapp: whatsappOk,
+    email: emailOk,
+    // TEMPORARY debug detail — remove once the email path is confirmed working.
+    emailDebug: emailOk ? undefined : emailResult,
+  })
 }
 
 async function sendOwnerAlertEmail(message) {
@@ -41,7 +48,9 @@ async function sendOwnerAlertEmail(message) {
   const templateId = process.env.EMAILJS_OWNER_ALERT_TEMPLATE_ID
   const privateKey = process.env.EMAILJS_PRIVATE_KEY
   const publicKey = process.env.VITE_EMAILJS_PUBLIC_KEY
-  if (!serviceId || !templateId || !privateKey || !publicKey) return false
+  if (!serviceId || !templateId || !privateKey || !publicKey) {
+    return { ok: false, error: "missing-env", have: { serviceId: !!serviceId, templateId: !!templateId, privateKey: !!privateKey, publicKey: !!publicKey } }
+  }
 
   const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
     method: "POST",
@@ -54,5 +63,7 @@ async function sendOwnerAlertEmail(message) {
       template_params: { message },
     }),
   })
-  return res.ok
+  if (res.ok) return { ok: true }
+  const body = await res.text().catch(() => "")
+  return { ok: false, status: res.status, body: body.slice(0, 500) }
 }
