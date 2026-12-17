@@ -20,9 +20,9 @@ export default function Privacy() {
           <section>
             <h2 className="text-white font-medium mb-2">Cookies & analytics</h2>
             <p>
-              We use cookies from Google Analytics (if you accept our cookie banner) to understand how
-              visitors use our site — which pages are viewed, roughly where from, and on what device —
-              so we can improve it. We also use the Meta (Facebook/Instagram) Pixel to measure how
+              We use cookies from Google Analytics and the Meta (Facebook/Instagram) Pixel, both of
+              which only load if you accept our cookie banner, to understand how visitors use our site
+              — which pages are viewed, roughly where from, and on what device — and to measure how
               people find us through our social ads. None of this is sold to third parties.
             </p>
           </section>

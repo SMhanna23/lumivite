@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { getConsent, setConsent, loadGoogleAnalytics } from "../lib/analytics"
+import { getConsent, setConsent, loadGoogleAnalytics, loadMetaPixel } from "../lib/analytics"
 
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false)
@@ -9,6 +9,7 @@ export default function CookieConsent() {
     const consent = getConsent()
     if (consent === "accepted") {
       loadGoogleAnalytics()
+      loadMetaPixel()
     } else if (consent !== "declined") {
       setVisible(true)
     }
@@ -17,6 +18,7 @@ export default function CookieConsent() {
   const accept = () => {
     setConsent("accepted")
     loadGoogleAnalytics()
+    loadMetaPixel()
     setVisible(false)
   }
 
