@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react"
+import { beirutDateTime } from "../lib/beirutTime"
 import EnvelopeScreen from "../components/EnvelopeScreen"
 import ChristmasVibes from "../components/ChristmasVibes"
 import { motion, AnimatePresence } from "framer-motion"
@@ -44,7 +45,7 @@ function Countdown({ targetDate, ar }) {
   const [time, setTime] = useState({})
   useEffect(() => {
     const calc = () => {
-      const diff = new Date(targetDate) - new Date()
+      const diff = beirutDateTime(targetDate) - new Date()
       if (diff <= 0) return setTime({ days: 0, hours: 0, mins: 0, secs: 0 })
       setTime({
         days: Math.floor(diff / 86400000),
