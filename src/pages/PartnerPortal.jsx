@@ -437,7 +437,7 @@ export default function PartnerPortal() {
             {!editingId && (
               <div className="grid gap-3">
                 {events.map(ev => (
-                  <div key={ev.id} className="rounded-xl p-4 flex items-center gap-4"
+                  <div key={ev.id} className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
                     style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -461,30 +461,32 @@ export default function PartnerPortal() {
                         </p>
                       )}
                     </div>
-                    <a href={ev.linkedInvitationSlug ? `/seating/${ev.linkedInvitationSlug}` : `/venue-seating/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
-                      className="text-xs px-3 py-1.5 rounded-lg border border-[#c9a96e]/30 text-[#c9a96e] hover:bg-[#c9a96e]/10 transition whitespace-nowrap">
-                      🪑 Seating
-                    </a>
-                    <a href={`/event/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
-                      className="text-xs px-3 py-1.5 rounded-lg border border-[#c9a96e]/30 text-[#c9a96e] hover:bg-[#c9a96e]/10 transition whitespace-nowrap">
-                      🔗 Share with Client
-                    </a>
-                    <a href={`/vendor/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
-                      className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition whitespace-nowrap">
-                      📋 Vendor Link
-                    </a>
-                    <button onClick={() => setDayOfSheetEvent(ev)}
-                      className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition whitespace-nowrap">
-                      🖨️ Day-Of Sheet
-                    </button>
-                    <button onClick={() => startEdit(ev)}
-                      className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition">
-                      Edit
-                    </button>
-                    <button onClick={() => remove(ev.id)}
-                      className="text-xs px-2 py-1.5 rounded-lg text-white/30 hover:text-red-400 transition">
-                      ✕
-                    </button>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <a href={ev.linkedInvitationSlug ? `/seating/${ev.linkedInvitationSlug}` : `/venue-seating/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-[#c9a96e]/30 text-[#c9a96e] hover:bg-[#c9a96e]/10 transition whitespace-nowrap">
+                        🪑 Seating
+                      </a>
+                      <a href={`/event/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-[#c9a96e]/30 text-[#c9a96e] hover:bg-[#c9a96e]/10 transition whitespace-nowrap">
+                        🔗 Share with Client
+                      </a>
+                      <a href={`/vendor/${venueId}/${ev.id}`} target="_blank" rel="noreferrer"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition whitespace-nowrap">
+                        📋 Vendor Link
+                      </a>
+                      <button onClick={() => setDayOfSheetEvent(ev)}
+                        className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition whitespace-nowrap">
+                        🖨️ Day-Of Sheet
+                      </button>
+                      <button onClick={() => startEdit(ev)}
+                        className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition">
+                        Edit
+                      </button>
+                      <button onClick={() => remove(ev.id)}
+                        className="text-xs px-2 py-1.5 rounded-lg text-white/30 hover:text-red-400 transition">
+                        ✕
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -731,7 +733,7 @@ export default function PartnerPortal() {
                 {appointments.map(ap => {
                   const linkedEvent = events.find(e => e.id === ap.linkedEventId)
                   return (
-                    <div key={ap.id} className="rounded-xl p-4 flex items-center gap-4"
+                    <div key={ap.id} className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
                       style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -753,14 +755,16 @@ export default function PartnerPortal() {
                           <p className="text-white/30 text-xs mt-1">Client: {ap.clientName} {ap.clientPhone ? `· ${ap.clientPhone}` : ""}</p>
                         )}
                       </div>
-                      <button onClick={() => startEditAppointment(ap)}
-                        className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition">
-                        Edit
-                      </button>
-                      <button onClick={() => removeAppointment(ap.id)}
-                        className="text-xs px-2 py-1.5 rounded-lg text-white/30 hover:text-red-400 transition">
-                        ✕
-                      </button>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <button onClick={() => startEditAppointment(ap)}
+                          className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/60 hover:bg-white/5 transition">
+                          Edit
+                        </button>
+                        <button onClick={() => removeAppointment(ap.id)}
+                          className="text-xs px-2 py-1.5 rounded-lg text-white/30 hover:text-red-400 transition">
+                          ✕
+                        </button>
+                      </div>
                     </div>
                   )
                 })}
