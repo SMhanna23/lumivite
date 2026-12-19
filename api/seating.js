@@ -19,8 +19,10 @@ function cleanStr(v, max = MAX_STR) {
 }
 
 // Trust nothing from the client beyond shape/size — this endpoint has no auth,
-// only an unguessable slug, so a corrupt or oversized payload must be rejected
-// rather than written as-is.
+// only the invitation's slug (which is a human-chosen couple name, not a
+// random token, so this is a soft deterrent rather than a hard guarantee),
+// so a corrupt or oversized payload must be rejected rather than written
+// as-is.
 function sanitizeSeating(input) {
   if (!input || typeof input !== "object") return null
 
