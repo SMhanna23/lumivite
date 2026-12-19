@@ -36,17 +36,25 @@ export default function MemoriesView() {
     try {
       const zip = new JSZip()
       let done = 0
-      await Promise.all(memories.map(async (m, i) => {
-        try {
-          const res = await fetch(m.url, { mode: "cors" })
-          const blob = await res.blob()
-          zip.file(`${slug}-memory-${i + 1}.jpg`, blob)
-        } catch {
-          // skip any photo that fails to fetch rather than aborting the whole zip
-        }
-        done++
-        setZipProgress(done)
-      }))
+      // Fetched in small batches, not all at once -- a large Memory Wall
+      // holding every full-size photo in memory simultaneously could exhaust
+      // an older phone's memory or hit the browser's per-host connection cap.
+      const BATCH_SIZE = 4
+      for (let start = 0; start < memories.length; start += BATCH_SIZE) {
+        const batch = memories.slice(start, start + BATCH_SIZE)
+        await Promise.all(batch.map(async (m, j) => {
+          const i = start + j
+          try {
+            const res = await fetch(m.url, { mode: "cors" })
+            const blob = await res.blob()
+            zip.file(`${slug}-memory-${i + 1}.jpg`, blob)
+          } catch {
+            // skip any photo that fails to fetch rather than aborting the whole zip
+          }
+          done++
+          setZipProgress(done)
+        }))
+      }
       const content = await zip.generateAsync({ type: "blob" })
       const blobUrl = URL.createObjectURL(content)
       const a = document.createElement("a")

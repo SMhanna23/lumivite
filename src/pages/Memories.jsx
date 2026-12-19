@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom"
 import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp } from "firebase/firestore"
 import { db } from "../firebase"
 import { motion } from "framer-motion"
+import { compressImage } from "../lib/compressImage"
 
 export default function Memories() {
   const { slug } = useParams()
@@ -41,8 +42,9 @@ export default function Memories() {
       const apiKey = import.meta.env.VITE_IMGBB_KEY
       const urls = await Promise.all(
         Array.from(files).slice(0, 10).map(async (file) => {
+          const compressed = await compressImage(file)
           const formData = new FormData()
-          formData.append("image", file)
+          formData.append("image", compressed)
           const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, { method: "POST", body: formData })
           const data = await res.json()
           if (!data.success) throw new Error(data.error?.message || "Upload failed")

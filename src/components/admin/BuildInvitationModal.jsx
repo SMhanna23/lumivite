@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react"
 import { updateDoc } from "firebase/firestore"
 import { db } from "../../firebase"
 import { formatTime12, downloadQrFor } from "../../lib/adminHelpers"
+import { compressImage } from "../../lib/compressImage"
 
 export default function BuildInvitationModal({ order }) {
   const pkg = (order.package || "gold").toLowerCase()
@@ -199,8 +200,9 @@ export default function BuildInvitationModal({ order }) {
       const apiKey = import.meta.env.VITE_IMGBB_KEY
       const urls = await Promise.all(
         Array.from(files).slice(0, (tier === "bronze" ? 3 : 9) - photos.length).map(async (file) => {
+          const compressed = await compressImage(file)
           const formData = new FormData()
-          formData.append("image", file)
+          formData.append("image", compressed)
           const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
             method: "POST",
             body: formData,

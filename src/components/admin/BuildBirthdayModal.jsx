@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react"
 import { updateDoc } from "firebase/firestore"
 import { db } from "../../firebase"
 import { formatTime12, downloadQrFor } from "../../lib/adminHelpers"
+import { compressImage } from "../../lib/compressImage"
 
 export default function BuildBirthdayModal({ order }) {
   const pkg = (order.package || "gold").toLowerCase()
@@ -125,8 +126,9 @@ export default function BuildBirthdayModal({ order }) {
     setUploading(true)
     try {
       const apiKey = import.meta.env.VITE_IMGBB_KEY
+      const compressed = await compressImage(file)
       const formData = new FormData()
-      formData.append("image", file)
+      formData.append("image", compressed)
       const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, { method: "POST", body: formData })
       const data = await res.json()
       if (!data.success) throw new Error(data.error?.message || "Upload failed")
