@@ -10,6 +10,9 @@ import OrderEditSection from "../components/admin/OrderEditSection"
 import BuildInvitationModal from "../components/admin/BuildInvitationModal"
 import BuildBirthdayModal from "../components/admin/BuildBirthdayModal"
 import BuildOccasionModal from "../components/admin/BuildOccasionModal"
+import DashboardShell from "../components/dashboard/DashboardShell"
+import StatCard from "../components/dashboard/StatCard"
+import { last7DaysCounts } from "../lib/adminHelpers"
 
 const normalizeName = s => (s || "").trim().toLowerCase().replace(/\s+/g, " ")
 
@@ -67,7 +70,7 @@ const STATUS_CONFIG = {
 }
 
 export default function Admin() {
-  const [tab, setTab] = useState("orders")
+  const [tab, setTab] = useState("overview")
   const [orders, setOrders] = useState([])
   const [rsvps, setRsvps] = useState([])
   const [loading, setLoading] = useState(true)
@@ -454,16 +457,26 @@ export default function Admin() {
     setBackingUp(false)
   }
 
-  return (
-    <div className="min-h-screen bg-[#0a0806] text-white" style={{ colorScheme: "dark" }}>
+  const ordersTrend = last7DaysCounts(orders)
+  const rsvpsTrend = last7DaysCounts(rsvps)
 
-      {/* Header */}
-      <div className="border-b border-white/5 px-6 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="font-serif text-2xl text-[#c9a96e]">Lumivite</h1>
-          <p className="text-white/30 text-xs">Admin Dashboard</p>
-        </div>
-        <div className="flex items-center gap-3">
+  return (
+    <DashboardShell
+      navItems={[
+        { id: "overview", label: "Overview", icon: "📊" },
+        { id: "orders", label: `Orders (${orders.length})`, icon: "📦" },
+        { id: "rsvps", label: `RSVPs (${rsvps.length})`, icon: "💌" },
+        { id: "guests", label: "Guest Links", icon: "🔗" },
+        { id: "planner", label: "Planner Orders", icon: "🧑‍💼" },
+        { id: "venues", label: "Partners", icon: "🏛️" },
+        { id: "finance", label: "Finance", icon: "💰" },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+      title="Lumivite"
+      subtitle="Admin Dashboard"
+      actions={
+        <>
           <button onClick={() => fetchAll()} className="text-white/40 hover:text-white text-sm transition px-3 py-2 rounded-lg hover:bg-white/5">
             ↻ Refresh
           </button>
@@ -476,54 +489,51 @@ export default function Admin() {
             className="text-white/40 hover:text-white text-sm transition px-3 py-2 rounded-lg hover:bg-white/5">
             Sign Out
           </button>
-        </div>
-      </div>
-
-      <div className="max-w-6xl mx-auto px-6 py-8">
-
-        {/* Stats Row */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          {[
-            { label: "Total Orders", value: orders.length, icon: "📦", color: "#c9a96e" },
-            { label: "Total RSVPs", value: rsvps.length, icon: "💌", color: "#c9a96e" },
-            { label: "Attending", value: attending, icon: "✅", color: "#4ade80" },
-            { label: "Total Guests", value: totalPersons, icon: "👥", color: "#60a5fa" },
-          ].map((s, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="bg-white/3 border border-white/8 rounded-2xl p-5">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-2xl">{s.icon}</span>
-                <span className="text-3xl font-light" style={{ color: s.color }}>{s.value}</span>
-              </div>
-              <p className="text-white/40 text-xs uppercase tracking-wider">{s.label}</p>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6">
-          {[
-            { id: "orders", label: `Orders (${orders.length})`, icon: "📦" },
-            { id: "rsvps", label: `RSVPs (${rsvps.length})`, icon: "💌" },
-            { id: "guests", label: "Guest Links", icon: "🔗" },
-            { id: "planner", label: "Planner Orders", icon: "🧑‍💼" },
-            { id: "venues", label: "Partners", icon: "🏛️" },
-            { id: "finance", label: "Finance", icon: "💰" },
-          ].map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)}
-              className="px-5 py-2.5 rounded-xl text-sm font-medium transition"
-              style={{ background: tab === t.id ? "#c9a96e" : "rgba(255,255,255,0.05)", color: tab === t.id ? "black" : "rgba(255,255,255,0.5)" }}>
-              {t.icon} {t.label}
-            </button>
-          ))}
-        </div>
+        </>
+      }>
 
         {loading ? (
           <div className="text-center py-20 text-white/30">Loading...</div>
         ) : (
 
           <>
+            {/* OVERVIEW TAB */}
+            {tab === "overview" && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                  <StatCard label="Total Orders" value={orders.length} icon="📦" color="#c9a96e"
+                    delta={ordersTrend.reduce((a, b) => a + b, 0)} sparkline={ordersTrend} delay={0} />
+                  <StatCard label="Total RSVPs" value={rsvps.length} icon="💌" color="#c9a96e"
+                    delta={rsvpsTrend.reduce((a, b) => a + b, 0)} sparkline={rsvpsTrend} delay={0.05} />
+                  <StatCard label="Attending" value={attending} icon="✅" color="#4ade80" delay={0.1} />
+                  <StatCard label="Total Guests" value={totalPersons} icon="👥" color="#60a5fa" delay={0.15} />
+                </div>
+
+                <h3 className="text-white/70 text-sm uppercase tracking-wider mb-4">Recent Activity</h3>
+                <div className="space-y-2">
+                  {[
+                    ...orders.map(o => ({ type: "order", id: o.id, at: o.createdAt, label: `New order — ${orderTitle(o)}`, tabTo: "orders" })),
+                    ...rsvps.map(r => ({ type: "rsvp", id: r.id, at: r.createdAt, label: `${r.attending ? "✅" : "❌"} RSVP from ${r.name} — ${r.wedding}`, tabTo: "rsvps" })),
+                  ]
+                    .filter(item => item.at)
+                    .sort((a, b) => (b.at?.toMillis?.() || 0) - (a.at?.toMillis?.() || 0))
+                    .slice(0, 8)
+                    .map(item => (
+                      <button key={`${item.type}-${item.id}`} onClick={() => setTab(item.tabTo)}
+                        className="w-full text-left flex items-center justify-between gap-3 bg-white/3 border border-white/8 rounded-xl px-4 py-3 hover:border-[#c9a96e]/30 transition">
+                        <span className="text-white/70 text-sm truncate">{item.label}</span>
+                        <span className="text-white/25 text-xs flex-shrink-0">
+                          {item.at?.toDate ? item.at.toDate().toLocaleDateString() : ""}
+                        </span>
+                      </button>
+                    ))}
+                  {orders.length === 0 && rsvps.length === 0 && (
+                    <p className="text-white/20 text-sm">Nothing yet.</p>
+                  )}
+                </div>
+              </motion.div>
+            )}
+
             {/* ORDERS TAB */}
             {tab === "orders" && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -1283,7 +1293,6 @@ export default function Admin() {
 
           </>
         )}
-      </div>
-    </div>
+    </DashboardShell>
   )
 }

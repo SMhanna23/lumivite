@@ -8,6 +8,8 @@ import Reminders from "../components/Reminders"
 import { GainByEventChart, RevenueVsCostChart } from "../components/FinanceCharts"
 import DayOfSheet from "../components/DayOfSheet"
 import CalendarGrid from "../components/CalendarGrid"
+import DashboardShell from "../components/dashboard/DashboardShell"
+import StatCard from "../components/dashboard/StatCard"
 
 // Flip to true once Firebase Storage is activated (Blaze plan) on the console.
 const ATTACHMENTS_ENABLED = false
@@ -341,34 +343,25 @@ export default function PartnerPortal() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0806] text-white" style={{ fontFamily: "'Jost', sans-serif", colorScheme: "dark" }}>
-      <div className="border-b border-white/10 px-6 py-5 flex items-center justify-between">
-        <div>
-          <p className="text-[#c9a96e] tracking-[0.3em] text-xs uppercase">Lumivite Event Partner Portal</p>
-          <h1 className="font-serif text-2xl font-light">{venueName || "..."}</h1>
-        </div>
-        <div className="flex items-center gap-4">
+    <>
+    <DashboardShell
+      navItems={[
+        { id: "dashboard", label: "Dashboard", icon: "📊" },
+        { id: "events", label: `Events (${events.length})`, icon: "🎉" },
+        { id: "appointments", label: `Appointments (${appointments.length})`, icon: "🗓️" },
+        { id: "finance", label: "Finance", icon: "💰" },
+        { id: "clients", label: "Clients", icon: "👥" },
+      ]}
+      activeTab={tab}
+      onTabChange={switchTab}
+      title={venueName || "..."}
+      subtitle="Lumivite Event Partner Portal"
+      actions={
+        <>
           <button onClick={exportMyData} className="text-white/40 text-sm hover:text-white transition">⬇ Export My Data</button>
           <button onClick={() => signOut(venueAuth)} className="text-white/40 text-sm hover:text-white transition">Sign out</button>
-        </div>
-      </div>
-
-      <div className="max-w-5xl mx-auto px-6 py-8">
-        <div className="flex gap-2 mb-6 flex-wrap">
-          {[
-            { id: "dashboard", label: "Dashboard", icon: "📊" },
-            { id: "events", label: `Events (${events.length})`, icon: "🎉" },
-            { id: "appointments", label: `Appointments (${appointments.length})`, icon: "🗓️" },
-            { id: "finance", label: "Finance", icon: "💰" },
-            { id: "clients", label: "Clients", icon: "👥" },
-          ].map(t => (
-            <button key={t.id} onClick={() => switchTab(t.id)}
-              className="px-5 py-2.5 rounded-xl text-sm font-medium transition"
-              style={{ background: tab === t.id ? "#c9a96e" : "rgba(255,255,255,0.05)", color: tab === t.id ? "black" : "rgba(255,255,255,0.5)" }}>
-              {t.icon} {t.label}
-            </button>
-          ))}
-        </div>
+        </>
+      }>
 
         {loading && <p className="text-white/30 text-sm">Loading...</p>}
 
@@ -376,20 +369,10 @@ export default function PartnerPortal() {
         {!loading && tab === "dashboard" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-              {[
-                { label: "Upcoming Events", value: upcomingEventsCount, icon: "🎉", color: "#4ade80" },
-                { label: "Upcoming Appointments", value: upcomingAppointmentsCount, icon: "🗓️", color: "#c9a96e" },
-                { label: "Outstanding Balance", value: `$${outstandingBalance}`, icon: "💰", color: outstandingBalance > 0 ? "#facc15" : "#4ade80" },
-                { label: "Events This Month", value: eventsThisMonthCount, icon: "📅", color: "#60a5fa" },
-              ].map((s, i) => (
-                <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.08 }}
-                  className="bg-white/3 border border-white/8 rounded-2xl p-4 text-center">
-                  <div className="text-2xl mb-1">{s.icon}</div>
-                  <div className="text-2xl font-light mb-0.5" style={{ color: s.color }}>{s.value}</div>
-                  <p className="text-white/50 text-xs font-medium">{s.label}</p>
-                </motion.div>
-              ))}
+              <StatCard label="Upcoming Events" value={upcomingEventsCount} icon="🎉" color="#4ade80" delay={0} />
+              <StatCard label="Upcoming Appointments" value={upcomingAppointmentsCount} icon="🗓️" color="#c9a96e" delay={0.08} />
+              <StatCard label="Outstanding Balance" value={`$${outstandingBalance}`} icon="💰" color={outstandingBalance > 0 ? "#facc15" : "#4ade80"} delay={0.16} />
+              <StatCard label="Events This Month" value={eventsThisMonthCount} icon="📅" color="#60a5fa" delay={0.24} />
             </div>
 
             <div className="flex items-center justify-between mb-4">
@@ -952,9 +935,8 @@ export default function PartnerPortal() {
             )}
           </motion.div>
         )}
-      </div>
-
-      {dayOfSheetEvent && <DayOfSheet event={dayOfSheetEvent} onClose={() => setDayOfSheetEvent(null)} />}
-    </div>
+    </DashboardShell>
+    {dayOfSheetEvent && <DayOfSheet event={dayOfSheetEvent} onClose={() => setDayOfSheetEvent(null)} />}
+    </>
   )
 }

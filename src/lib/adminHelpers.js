@@ -19,3 +19,33 @@ export function formatTime12(t) {
   h = h % 12 || 12
   return `${h}:${m[2]} ${ampm}`
 }
+
+function toJsDate(value) {
+  if (!value) return null
+  if (typeof value.toDate === "function") return value.toDate()
+  const d = new Date(value)
+  return isNaN(d) ? null : d
+}
+
+// Used by the dashboard stat cards (Admin + Partner Portal) for a real,
+// non-decorative "+N this week" badge and a 7-day sparkline -- counts how
+// many items (by a Firestore Timestamp or date-ish field) fall on each of
+// the last 7 calendar days, computed purely from data already in state (no
+// extra reads).
+export function last7DaysCounts(items, dateField = "createdAt") {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today)
+    d.setDate(d.getDate() - (6 - i))
+    return d
+  })
+  return days.map(day => {
+    const next = new Date(day)
+    next.setDate(next.getDate() + 1)
+    return items.filter(it => {
+      const t = toJsDate(it[dateField])
+      return t && t >= day && t < next
+    }).length
+  })
+}
