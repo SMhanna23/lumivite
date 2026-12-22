@@ -65,8 +65,8 @@ export default function CalendarGrid({ events, appointments, onSelectTab }) {
             <button key={i} onClick={() => setSelectedDate(ds === selectedDate ? null : ds)}
               className="aspect-square rounded-lg flex flex-col items-center justify-center gap-0.5 transition p-1"
               style={{
-                background: isSelected ? "rgba(201,169,110,0.15)" : "rgba(255,255,255,0.03)",
-                border: isToday ? "1px solid #c9a96e" : "1px solid rgba(255,255,255,0.05)",
+                background: isSelected ? "rgba(201,169,110,0.15)" : "rgb(var(--lumi-fg) / 0.03)",
+                border: isToday ? "1px solid #c9a96e" : "1px solid rgb(var(--lumi-fg) / 0.05)",
               }}>
               <span className="text-xs text-white/60">{d}</span>
               <div className="flex gap-0.5 flex-wrap justify-center">
@@ -88,7 +88,7 @@ export default function CalendarGrid({ events, appointments, onSelectTab }) {
             selectedItems.map((it, i) => (
               <button key={i} onClick={() => onSelectTab?.(it.kind === "event" ? "events" : "appointments")}
                 className="text-left rounded-lg px-3 py-2 flex items-center gap-2 hover:bg-white/5 transition"
-                style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                 <span>{it.kind === "event" ? "🎉" : "🗓️"}</span>
                 <span className="text-sm text-white/80">{it.label}</span>
               </button>

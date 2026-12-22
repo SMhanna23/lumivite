@@ -625,8 +625,8 @@ export default function Admin() {
                                       className="text-xs px-3 py-1.5 rounded-xl font-medium transition border"
                                       style={{
                                         background: (order.status || "pending_payment") === key ? cfg.bg : "transparent",
-                                        color: (order.status || "pending_payment") === key ? cfg.color : "rgba(255,255,255,0.3)",
-                                        borderColor: (order.status || "pending_payment") === key ? cfg.color : "rgba(255,255,255,0.1)",
+                                        color: (order.status || "pending_payment") === key ? cfg.color : "rgb(var(--lumi-fg) / 0.3)",
+                                        borderColor: (order.status || "pending_payment") === key ? cfg.color : "rgb(var(--lumi-fg) / 0.1)",
                                       }}>
                                       {cfg.label}
                                     </button>
@@ -644,7 +644,7 @@ export default function Admin() {
                                 {order.template !== "birthday" && order.template !== "occasion" && (
                                   <button onClick={e => { e.stopPropagation(); setSeatingOrderId(seatingOrderId === order.id ? null : order.id) }}
                                     className="flex items-center gap-2 text-sm px-4 py-2 rounded-xl transition font-medium"
-                                    style={{ background: seatingOrderId === order.id ? "rgba(201,169,110,0.15)" : "rgba(255,255,255,0.05)", color: seatingOrderId === order.id ? "#c9a96e" : "rgba(255,255,255,0.5)", border: "1px solid rgba(201,169,110,0.25)" }}>
+                                    style={{ background: seatingOrderId === order.id ? "rgba(201,169,110,0.15)" : "rgb(var(--lumi-fg) / 0.05)", color: seatingOrderId === order.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.5)", border: "1px solid rgba(201,169,110,0.25)" }}>
                                     🪑 Seating
                                   </button>
                                 )}
@@ -704,13 +704,13 @@ export default function Admin() {
                   <div className="flex gap-2 mb-4 flex-wrap">
                     <button onClick={() => { setRsvpWedding("all"); setRsvpFilter("all") }}
                       className="px-4 py-2 rounded-xl text-xs font-medium transition"
-                      style={{ background: rsvpWedding === "all" ? "#c9a96e" : "rgba(255,255,255,0.05)", color: rsvpWedding === "all" ? "black" : "rgba(255,255,255,0.5)" }}>
+                      style={{ background: rsvpWedding === "all" ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.05)", color: rsvpWedding === "all" ? "black" : "rgb(var(--lumi-fg) / 0.5)" }}>
                       📋 All Events
                     </button>
                     {weddings.map(w => (
                       <button key={w} onClick={() => { setRsvpWedding(w); setRsvpFilter("all") }}
                         className="px-4 py-2 rounded-xl text-xs font-medium transition"
-                        style={{ background: rsvpWedding === w ? "#c9a96e" : "rgba(255,255,255,0.05)", color: rsvpWedding === w ? "black" : "rgba(255,255,255,0.5)" }}>
+                        style={{ background: rsvpWedding === w ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.05)", color: rsvpWedding === w ? "black" : "rgb(var(--lumi-fg) / 0.5)" }}>
                         {w.includes("Birthday") ? "🎂" : "💒"} {w}
                       </button>
                     ))}
@@ -726,7 +726,7 @@ export default function Admin() {
                     ].map(f => (
                       <button key={f.id} onClick={() => setRsvpFilter(f.id)}
                         className="px-4 py-2 rounded-xl text-xs font-medium transition"
-                        style={{ background: rsvpFilter === f.id ? "#c9a96e" : "rgba(255,255,255,0.05)", color: rsvpFilter === f.id ? "black" : "rgba(255,255,255,0.5)" }}>
+                        style={{ background: rsvpFilter === f.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.05)", color: rsvpFilter === f.id ? "black" : "rgb(var(--lumi-fg) / 0.5)" }}>
                         {f.label}
                       </button>
                     ))}
@@ -831,7 +831,7 @@ export default function Admin() {
                         {guestSlug && (
                           <button type="button" onClick={() => restoreSavedGuestList(guestSlug)} disabled={guestListRestoring}
                             className="text-xs px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 disabled:opacity-50"
-                            style={{ borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.5)" }}>
+                            style={{ borderColor: "rgb(var(--lumi-fg) / 0.15)", color: "rgb(var(--lumi-fg) / 0.5)" }}>
                             ↺ {guestListRestoring ? "Restoring..." : "Restore Saved List"}
                           </button>
                         )}
@@ -874,7 +874,7 @@ export default function Admin() {
                       {guestLines.split("\n").filter(l => l.trim()).length} guests · Format: <span className="font-mono">Name</span>, <span className="font-mono">Name, 2</span>, or <span className="font-mono">Name, 2, NO</span> (NO hides the gift registry for that guest)
                     </p>
                     {guestSlug && guestLines.trim() && (
-                      <p className="text-xs mt-1" style={{ color: guestListSaveStatus === "error" ? "#f87171" : guestListSaveStatus === "saved" ? "#4ade80" : "rgba(255,255,255,0.25)" }}>
+                      <p className="text-xs mt-1" style={{ color: guestListSaveStatus === "error" ? "#f87171" : guestListSaveStatus === "saved" ? "#4ade80" : "rgb(var(--lumi-fg) / 0.25)" }}>
                         {guestListSaveStatus === "saving" && "Saving list..."}
                         {guestListSaveStatus === "saved" && "✓ Saved — the dashboard will now show who hasn't replied yet"}
                         {guestListSaveStatus === "error" && "Couldn't save the list — check the slug is correct"}
@@ -910,8 +910,8 @@ export default function Admin() {
                           return (
                           <div key={i} className="rounded-xl p-3 flex items-center gap-3 transition"
                             style={{
-                              background: sent ? "rgba(248,113,113,0.08)" : "rgba(255,255,255,0.03)",
-                              border: `1px solid ${sent ? "rgba(248,113,113,0.35)" : "rgba(255,255,255,0.08)"}`
+                              background: sent ? "rgba(248,113,113,0.08)" : "rgb(var(--lumi-fg) / 0.03)",
+                              border: `1px solid ${sent ? "rgba(248,113,113,0.35)" : "rgb(var(--lumi-fg) / 0.08)"}`
                             }}>
                             <div className="flex-1 min-w-0">
                               <p className="text-white text-sm font-medium">
@@ -983,7 +983,7 @@ export default function Admin() {
                       ].map(opt => (
                         <button key={opt.id} onClick={() => setPlannerForm(f => ({ ...f, eventType: opt.id }))}
                           className="px-4 py-2.5 rounded-xl text-sm font-medium transition"
-                          style={{ background: plannerForm.eventType === opt.id ? "#c9a96e" : "rgba(255,255,255,0.05)", color: plannerForm.eventType === opt.id ? "black" : "rgba(255,255,255,0.5)" }}>
+                          style={{ background: plannerForm.eventType === opt.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.05)", color: plannerForm.eventType === opt.id ? "black" : "rgb(var(--lumi-fg) / 0.5)" }}>
                           {opt.label}
                         </button>
                       ))}
@@ -998,7 +998,7 @@ export default function Admin() {
                           {["bronze", "silver", "gold"].map(id => (
                             <button key={id} onClick={() => setPlannerForm(f => ({ ...f, package: id, template: id === "bronze" ? "dark" : f.template }))}
                               className="px-4 py-2.5 rounded-xl text-sm font-medium capitalize transition"
-                              style={{ background: plannerForm.package === id ? packageColor[id] : "rgba(255,255,255,0.05)", color: plannerForm.package === id ? "black" : "rgba(255,255,255,0.5)" }}>
+                              style={{ background: plannerForm.package === id ? packageColor[id] : "rgb(var(--lumi-fg) / 0.05)", color: plannerForm.package === id ? "black" : "rgb(var(--lumi-fg) / 0.5)" }}>
                               {id}
                             </button>
                           ))}
@@ -1013,7 +1013,7 @@ export default function Admin() {
                             return (
                               <button key={id} disabled={tmplLocked} onClick={() => setPlannerForm(f => ({ ...f, template: id }))}
                                 className="px-4 py-2.5 rounded-xl text-sm font-medium transition disabled:opacity-30 disabled:cursor-not-allowed"
-                                style={{ background: plannerForm.template === id ? "#c9a96e" : "rgba(255,255,255,0.05)", color: plannerForm.template === id ? "black" : "rgba(255,255,255,0.5)" }}>
+                                style={{ background: plannerForm.template === id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.05)", color: plannerForm.template === id ? "black" : "rgb(var(--lumi-fg) / 0.5)" }}>
                                 {templateIcon[id]} {templateName[id]}
                               </button>
                             )

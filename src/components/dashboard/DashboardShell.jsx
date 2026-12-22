@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { getTheme, setTheme as persistTheme } from "../../lib/theme"
+import { ThemeContext } from "./ThemeContext"
 
 const COLLAPSE_KEY = "lumivite_dashboard_sidebar_collapsed"
 
@@ -53,6 +54,7 @@ export default function DashboardShell({ navItems, activeTab, onTabChange, title
   const panelBg = isLight ? "#f6f3ec" : "#0a0806"
 
   return (
+    <ThemeContext.Provider value={theme}>
     <div className={`min-h-screen flex ${isLight ? "lumi-light" : "text-white"}`}
       style={{ background: panelBg, colorScheme: theme }}>
 
@@ -83,7 +85,7 @@ export default function DashboardShell({ navItems, activeTab, onTabChange, title
               <button key={item.id} onClick={() => handleTabChange(item.id)}
                 title={collapsed ? item.label : undefined}
                 className={`w-full flex items-center gap-3 rounded-xl text-sm font-medium transition px-3.5 py-2.5 ${collapsed ? "md:justify-center md:px-0 md:py-3" : ""}`}
-                style={{ background: active ? "#c9a96e" : "transparent", color: active ? "#000" : "rgb(var(--lumi-fg) / 0.55)" }}>
+                style={{ background: active ? "#c9a96e" : "transparent", color: active ? "#000" : "rgb(var(--lumi-fg) / 0.6)" }}>
                 <span className="text-lg flex-shrink-0">{item.icon}</span>
                 <span className={`truncate ${collapsed ? "md:hidden" : ""}`}>{item.label}</span>
               </button>
@@ -122,5 +124,6 @@ export default function DashboardShell({ navItems, activeTab, onTabChange, title
         </div>
       </div>
     </div>
+    </ThemeContext.Provider>
   )
 }

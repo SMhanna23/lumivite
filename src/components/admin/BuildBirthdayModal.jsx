@@ -331,9 +331,9 @@ export default function BuildBirthdayModal({ order }) {
                 <button key={opt.id} type="button" onClick={() => update("envelopeColor", opt.id)}
                   className="flex-1 py-2.5 px-3 rounded-xl border text-xs font-medium transition text-center"
                   style={{
-                    borderColor: extraData.envelopeColor === opt.id ? "#c9a96e" : "rgba(255,255,255,0.1)",
-                    background: extraData.envelopeColor === opt.id ? "rgba(201,169,110,0.12)" : "rgba(255,255,255,0.03)",
-                    color: extraData.envelopeColor === opt.id ? "#c9a96e" : "rgba(255,255,255,0.45)",
+                    borderColor: extraData.envelopeColor === opt.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.1)",
+                    background: extraData.envelopeColor === opt.id ? "rgba(201,169,110,0.12)" : "rgb(var(--lumi-fg) / 0.03)",
+                    color: extraData.envelopeColor === opt.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.45)",
                   }}>
                   {opt.label}
                   <span className="block text-white/25 text-xs font-normal mt-0.5">{opt.desc}</span>
@@ -575,7 +575,7 @@ export default function BuildBirthdayModal({ order }) {
           </div>}
 
           {/* Hide decorative emojis toggle */}
-          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgb(var(--lumi-fg) / 0.02)" }}>
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <input type="checkbox" checked={extraData.hideEmojis ?? false} onChange={e => update("hideEmojis", e.target.checked)}
                 className="w-4 h-4 rounded accent-[#c9a96e]" />
@@ -584,7 +584,7 @@ export default function BuildBirthdayModal({ order }) {
           </div>
 
           {/* Christmas Vibes toggle */}
-          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgb(var(--lumi-fg) / 0.02)" }}>
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <input type="checkbox" checked={extraData.christmasVibes ?? false} onChange={e => update("christmasVibes", e.target.checked)}
                 className="w-4 h-4 rounded accent-[#c9a96e]" />

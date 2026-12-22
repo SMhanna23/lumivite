@@ -26,6 +26,43 @@ body { font-family: 'Jost', sans-serif; }
   color-scheme: light;
 }
 
+/* Simply flipping "white" to near-black isn't enough on its own: a given
+   opacity fraction (e.g. 40%) reads as a soft, legible gray against a
+   near-black page, but the same fraction of near-black against a light page
+   reads as washed-out and faint -- the two directions aren't perceptually
+   symmetric. These rules re-tune each fraction actually used across the
+   dashboards for real contrast on the light background, grouped by what
+   they're used for (dark text needs a much stronger boost than a subtle
+   card/border tint does). Covers both Tailwind's compiled utility classes
+   and the matching inline rgb(var(--lumi-fg) / N) styles used in a few
+   spots for toggle/filter pills that can't be expressed as a class (their
+   color depends on which button is active). */
+.lumi-light .text-white\/20, .lumi-light [style*="(--lumi-fg) / 0.2)"] { color: rgb(23 20 15 / .55) !important; }
+.lumi-light .text-white\/25, .lumi-light [style*="(--lumi-fg) / 0.25)"] { color: rgb(23 20 15 / .58) !important; }
+.lumi-light .text-white\/30, .lumi-light [style*="(--lumi-fg) / 0.3)"] { color: rgb(23 20 15 / .62) !important; }
+.lumi-light .text-white\/35, .lumi-light [style*="(--lumi-fg) / 0.35)"] { color: rgb(23 20 15 / .65) !important; }
+.lumi-light .text-white\/40, .lumi-light [style*="(--lumi-fg) / 0.4)"] { color: rgb(23 20 15 / .68) !important; }
+.lumi-light .text-white\/50, .lumi-light [style*="(--lumi-fg) / 0.5)"], .lumi-light [style*="(--lumi-fg) / 0.45)"] { color: rgb(23 20 15 / .72) !important; }
+.lumi-light .text-white\/60, .lumi-light [style*="(--lumi-fg) / 0.6)"] { color: rgb(23 20 15 / .78) !important; }
+.lumi-light .text-white\/70, .lumi-light [style*="(--lumi-fg) / 0.7)"] { color: rgb(23 20 15 / .85) !important; }
+.lumi-light .text-white\/80, .lumi-light [style*="(--lumi-fg) / 0.8)"] { color: rgb(23 20 15 / .9) !important; }
+
+.lumi-light .bg-white\/3 { background-color: rgb(23 20 15 / .06) !important; }
+.lumi-light .bg-white\/5, .lumi-light [style*="(--lumi-fg) / 0.05)"] { background-color: rgb(23 20 15 / .09) !important; }
+.lumi-light .bg-white\/10, .lumi-light [style*="(--lumi-fg) / 0.1)"] { background-color: rgb(23 20 15 / .14) !important; }
+
+.lumi-light .border-white\/5 { border-color: rgb(23 20 15 / .1) !important; }
+.lumi-light .border-white\/8 { border-color: rgb(23 20 15 / .14) !important; }
+.lumi-light .border-white\/10 { border-color: rgb(23 20 15 / .18) !important; }
+.lumi-light .border-white\/15 { border-color: rgb(23 20 15 / .22) !important; }
+.lumi-light .border-white\/20 { border-color: rgb(23 20 15 / .28) !important; }
+.lumi-light .border-white\/30 { border-color: rgb(23 20 15 / .35) !important; }
+
+.lumi-light [style*="(--lumi-fg) / 0.02)"] { background-color: rgb(23 20 15 / .06) !important; border-color: rgb(23 20 15 / .06) !important; }
+.lumi-light [style*="(--lumi-fg) / 0.03)"] { background-color: rgb(23 20 15 / .08) !important; border-color: rgb(23 20 15 / .08) !important; }
+.lumi-light [style*="(--lumi-fg) / 0.08)"] { background-color: rgb(23 20 15 / .13) !important; border-color: rgb(23 20 15 / .13) !important; }
+.lumi-light [style*="(--lumi-fg) / 0.15)"] { background-color: rgb(23 20 15 / .2) !important; border-color: rgb(23 20 15 / .2) !important; }
+
 /* Admin-set "Font Color" override — recolors every piece of text on an
    invitation (headings, body copy, RSVP form) to one chosen color.
    .text-black is excluded since it's always used deliberately for

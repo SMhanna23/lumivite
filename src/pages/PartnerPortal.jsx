@@ -381,7 +381,7 @@ export default function PartnerPortal() {
                 {[{ id: "agenda", label: "📋 Agenda" }, { id: "calendar", label: "📅 Calendar" }].map(v => (
                   <button key={v.id} onClick={() => setDashboardView(v.id)}
                     className="text-xs px-3 py-1.5 rounded-lg transition"
-                    style={{ background: dashboardView === v.id ? "#c9a96e" : "rgba(255,255,255,0.05)", color: dashboardView === v.id ? "black" : "rgba(255,255,255,0.5)" }}>
+                    style={{ background: dashboardView === v.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.05)", color: dashboardView === v.id ? "black" : "rgb(var(--lumi-fg) / 0.5)" }}>
                     {v.label}
                   </button>
                 ))}
@@ -397,7 +397,7 @@ export default function PartnerPortal() {
                 {agenda.map(item => (
                   <button key={`${item.kind}-${item.id}`} onClick={() => switchTab(item.kind === "event" ? "events" : "appointments")}
                     className="w-full text-left rounded-xl p-4 flex items-center gap-4 transition hover:border-[#c9a96e]/30"
-                    style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                    style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                     <span className="text-xl flex-shrink-0">{item.kind === "event" ? "🎉" : "🗓️"}</span>
                     <div className="flex-1 min-w-0">
                       <p className="text-white text-sm font-medium truncate">{item.label}</p>
@@ -438,7 +438,7 @@ export default function PartnerPortal() {
               <div className="grid gap-3">
                 {events.map(ev => (
                   <div key={ev.id} className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
-                    style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                    style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-white font-medium">{ev.eventName}</p>
@@ -493,7 +493,7 @@ export default function PartnerPortal() {
             )}
 
             {editingId && (
-              <div className="rounded-xl p-4 sm:p-6" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+              <div className="rounded-xl p-4 sm:p-6" style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="text-lg text-white/80">{editingId === "new" ? "New Event" : "Edit Event"}</h2>
                   <button onClick={() => setEditingId(null)} className="text-white/40 text-sm hover:text-white transition">Cancel</button>
@@ -582,7 +582,7 @@ export default function PartnerPortal() {
                 <div className="grid gap-2 mb-3">
                   {form.budget.payments.map((p, i) => (
                     <div key={p.id} className="rounded-lg p-2 grid grid-cols-2 sm:grid-cols-12 gap-2 items-center"
-                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                       <p className="text-white/40 text-xs sm:col-span-2">Payment {i + 1}</p>
                       <input type="number" className={`${inputCls} sm:col-span-3`} placeholder="Amount ($)" value={p.amount} onChange={e => updatePayment(p.id, "amount", e.target.value)} />
                       <input type="date" className={`${inputCls} sm:col-span-3`} value={p.date} onChange={e => updatePayment(p.id, "date", e.target.value)} />
@@ -612,7 +612,7 @@ export default function PartnerPortal() {
                 <div className="grid gap-3 mb-5">
                   {form.vendors.map(v => (
                     <div key={v.id} className="rounded-lg p-3 relative"
-                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                       <button onClick={() => removeVendor(v.id)}
                         className="absolute top-2 right-2 text-white/30 hover:text-red-400 transition text-sm z-10">✕</button>
                       <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 pr-6">
@@ -646,7 +646,7 @@ export default function PartnerPortal() {
                 <div className="grid gap-2 mb-6">
                   {form.timeline.map(t => (
                     <div key={t.id} className="rounded-lg p-2 grid gap-2 items-center"
-                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", gridTemplateColumns: "minmax(90px, auto) 1fr 24px" }}>
+                      style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)", gridTemplateColumns: "minmax(90px, auto) 1fr 24px" }}>
                       <input type="time" className={inputCls} value={t.time} onChange={e => updateTimelineItem(t.id, "time", e.target.value)} />
                       <input className={inputCls} placeholder="e.g. Bride & groom entrance" value={t.label} onChange={e => updateTimelineItem(t.id, "label", e.target.value)} />
                       <button onClick={() => removeTimelineItem(t.id)} className="text-white/30 hover:text-red-400 transition text-sm">✕</button>
@@ -734,7 +734,7 @@ export default function PartnerPortal() {
                   const linkedEvent = events.find(e => e.id === ap.linkedEventId)
                   return (
                     <div key={ap.id} className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
-                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="text-white font-medium">{ap.title}</p>
@@ -772,7 +772,7 @@ export default function PartnerPortal() {
             )}
 
             {editingAppointmentId && (
-              <div className="rounded-xl p-4 sm:p-6" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+              <div className="rounded-xl p-4 sm:p-6" style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="text-lg text-white/80">{editingAppointmentId === "new" ? "New Appointment" : "Edit Appointment"}</h2>
                   <button onClick={() => setEditingAppointmentId(null)} className="text-white/40 text-sm hover:text-white transition">Cancel</button>
@@ -898,7 +898,7 @@ export default function PartnerPortal() {
                   const linkedAppts = appointments.filter(a => a.linkedEventId === ev.id)
                   return (
                     <div key={ev.id} className="rounded-xl p-4"
-                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <p className="text-white font-medium">{ev.eventName}</p>
                         <span className="text-xs px-2 py-0.5 rounded-full capitalize" style={{ background: `${STATUS_COLOR[ev.status]}22`, color: STATUS_COLOR[ev.status] }}>
@@ -927,7 +927,7 @@ export default function PartnerPortal() {
                 <div className="grid gap-3">
                   {leadAppointments.map(a => (
                     <div key={a.id} className="rounded-xl p-4"
-                      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                       <p className="text-white font-medium">{a.clientName || a.title}</p>
                       <p className="text-white/40 text-sm mt-0.5">
                         {a.title} · {a.date || "No date"} {a.clientPhone ? `· ${a.clientPhone}` : ""} {a.clientEmail ? `· ${a.clientEmail}` : ""}

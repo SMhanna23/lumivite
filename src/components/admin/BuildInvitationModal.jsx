@@ -546,9 +546,9 @@ export default function BuildInvitationModal({ order }) {
                   onClick={() => update("envelopeColor", opt.id)}
                   className="flex-1 py-2.5 px-3 rounded-xl border text-xs font-medium transition text-center"
                   style={{
-                    borderColor: extraData.envelopeColor === opt.id ? "#c9a96e" : "rgba(255,255,255,0.1)",
-                    background: extraData.envelopeColor === opt.id ? "rgba(201,169,110,0.12)" : "rgba(255,255,255,0.03)",
-                    color: extraData.envelopeColor === opt.id ? "#c9a96e" : "rgba(255,255,255,0.45)",
+                    borderColor: extraData.envelopeColor === opt.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.1)",
+                    background: extraData.envelopeColor === opt.id ? "rgba(201,169,110,0.12)" : "rgb(var(--lumi-fg) / 0.03)",
+                    color: extraData.envelopeColor === opt.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.45)",
                   }}>
                   {opt.label}
                   <span className="block text-white/25 text-xs font-normal mt-0.5">{opt.desc}</span>
@@ -636,7 +636,7 @@ export default function BuildInvitationModal({ order }) {
               ].map(opt => (
                 <button key={opt.id} type="button" onClick={() => update("namesFont", opt.id)}
                   className="flex-1 py-3 px-3 rounded-xl border text-center transition"
-                  style={{ borderColor: extraData.namesFont === opt.id ? "#c9a96e" : "rgba(255,255,255,0.1)", background: extraData.namesFont === opt.id ? "rgba(201,169,110,0.1)" : "rgba(255,255,255,0.03)" }}>
+                  style={{ borderColor: extraData.namesFont === opt.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.1)", background: extraData.namesFont === opt.id ? "rgba(201,169,110,0.1)" : "rgb(var(--lumi-fg) / 0.03)" }}>
                   <p className="text-white/80 text-sm" style={{ fontFamily: opt.id === "script" ? "'Great Vibes', cursive" : opt.id === "formal" ? "'Pinyon Script', cursive" : "'Cormorant Garamond', serif", fontSize: opt.id === "serif" ? "1rem" : "1.3rem" }}>{opt.preview}</p>
                   <p className="text-white/30 text-xs mt-1">{opt.desc}</p>
                 </button>
@@ -649,7 +649,7 @@ export default function BuildInvitationModal({ order }) {
               {[{ id: "sm", label: "Default" }, { id: "md", label: "Larger (+10%)" }, { id: "lg", label: "Largest (+22%)" }].map(opt => (
                 <button key={opt.id} type="button" onClick={() => update("heroSubtextSize", opt.id)}
                   className="flex-1 py-2 rounded-xl border text-xs font-medium transition"
-                  style={{ borderColor: extraData.heroSubtextSize === opt.id ? "#c9a96e" : "rgba(255,255,255,0.1)", background: extraData.heroSubtextSize === opt.id ? "rgba(201,169,110,0.1)" : "rgba(255,255,255,0.03)", color: extraData.heroSubtextSize === opt.id ? "#c9a96e" : "rgba(255,255,255,0.45)" }}>
+                  style={{ borderColor: extraData.heroSubtextSize === opt.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.1)", background: extraData.heroSubtextSize === opt.id ? "rgba(201,169,110,0.1)" : "rgb(var(--lumi-fg) / 0.03)", color: extraData.heroSubtextSize === opt.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.45)" }}>
                   {opt.label}
                 </button>
               ))}
@@ -705,7 +705,7 @@ export default function BuildInvitationModal({ order }) {
                 className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#c9a96e] resize-none" />
             </div>
           </div>
-          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgb(var(--lumi-fg) / 0.02)" }}>
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <input type="checkbox" checked={extraData.hideParentsLabel ?? false} onChange={e => update("hideParentsLabel", e.target.checked)}
                 className="w-4 h-4 rounded accent-[#c9a96e]" />
@@ -1105,7 +1105,7 @@ export default function BuildInvitationModal({ order }) {
           </div>}
 
           {/* Add to Calendar button toggle — all tiers, off by default */}
-          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgb(var(--lumi-fg) / 0.02)" }}>
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <input type="checkbox" checked={extraData.addToCalendarEnabled ?? false} onChange={e => update("addToCalendarEnabled", e.target.checked)}
                 className="w-4 h-4 rounded accent-[#c9a96e]" />
@@ -1117,7 +1117,7 @@ export default function BuildInvitationModal({ order }) {
           </div>
 
           {/* Scratch to Reveal toggle — all tiers, off by default */}
-          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgb(var(--lumi-fg) / 0.02)" }}>
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <input type="checkbox" checked={extraData.scratchRevealEnabled ?? false} onChange={e => update("scratchRevealEnabled", e.target.checked)}
                 className="w-4 h-4 rounded accent-[#c9a96e]" />
@@ -1146,7 +1146,7 @@ export default function BuildInvitationModal({ order }) {
           </div>
 
           {/* Tap to Light a Candle toggle — all tiers, off by default */}
-          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgb(var(--lumi-fg) / 0.02)" }}>
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <input type="checkbox" checked={extraData.candlesEnabled ?? false} onChange={e => update("candlesEnabled", e.target.checked)}
                 className="w-4 h-4 rounded accent-[#c9a96e]" />
@@ -1158,7 +1158,7 @@ export default function BuildInvitationModal({ order }) {
           </div>
 
           {/* Hide decorative emojis toggle — all tiers */}
-          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgb(var(--lumi-fg) / 0.02)" }}>
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <input type="checkbox" checked={extraData.hideEmojis ?? false} onChange={e => update("hideEmojis", e.target.checked)}
                 className="w-4 h-4 rounded accent-[#c9a96e]" />
@@ -1170,7 +1170,7 @@ export default function BuildInvitationModal({ order }) {
           </div>
 
           {/* Christmas Vibes toggle — all tiers */}
-          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgba(255,255,255,0.02)" }}>
+          <div className="border border-white/8 rounded-xl p-4" style={{ background: "rgb(var(--lumi-fg) / 0.02)" }}>
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <input type="checkbox" checked={extraData.christmasVibes ?? false} onChange={e => update("christmasVibes", e.target.checked)}
                 className="w-4 h-4 rounded accent-[#c9a96e]" />

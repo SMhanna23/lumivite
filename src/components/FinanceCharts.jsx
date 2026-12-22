@@ -36,7 +36,7 @@ export function GainByEventChart({ events }) {
   return (
     <div className="relative">
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" style={{ maxHeight: 280 }}>
-        <line x1={padding} y1={zeroY} x2={width - padding} y2={zeroY} stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
+        <line x1={padding} y1={zeroY} x2={width - padding} y2={zeroY} stroke="rgb(var(--lumi-fg) / 0.15)" strokeWidth="1" />
         {data.map((d, i) => {
           const x = padding + i * groupW + (groupW - barW) / 2
           const barH = Math.max(Math.abs(d.gain) * scaleY, 2)
@@ -48,7 +48,7 @@ export function GainByEventChart({ events }) {
               onMouseEnter={() => setHover({ id: d.id, x: x + barW / 2, y, label: d.label, value: d.gain })}
               onMouseLeave={() => setHover(null)} style={{ cursor: "pointer" }}>
               <rect x={x} y={y} width={barW} height={barH} rx={4} fill={color} opacity={isHover ? 1 : 0.85} />
-              <text x={x + barW / 2} y={height - 6} textAnchor="middle" fontSize="9" fill="rgba(255,255,255,0.35)">
+              <text x={x + barW / 2} y={height - 6} textAnchor="middle" fontSize="9" fill="rgb(var(--lumi-fg) / 0.35)">
                 {d.date ? d.date.slice(5) : ""}
               </text>
             </g>
@@ -95,7 +95,7 @@ export function RevenueVsCostChart({ events }) {
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: SERIES_COST }} />Real Cost</span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" style={{ maxHeight: 280 }}>
-        <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
+        <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="rgb(var(--lumi-fg) / 0.15)" strokeWidth="1" />
         {months.map((m, i) => {
           const gx = padding + i * groupW
           const rev = byMonth[m].revenue, cost = byMonth[m].cost
@@ -112,7 +112,7 @@ export function RevenueVsCostChart({ events }) {
                 opacity={hover?.key === `${m}-c` ? 1 : 0.85} style={{ cursor: "pointer" }}
                 onMouseEnter={() => setHover({ key: `${m}-c`, x: costX + barW / 2, y: height - padding - costH, label: `${monthLabel(m)} · Real Cost`, value: cost })}
                 onMouseLeave={() => setHover(null)} />
-              <text x={gx + groupW / 2} y={height - padding + 16} textAnchor="middle" fontSize="9" fill="rgba(255,255,255,0.4)">
+              <text x={gx + groupW / 2} y={height - padding + 16} textAnchor="middle" fontSize="9" fill="rgb(var(--lumi-fg) / 0.4)">
                 {monthLabel(m)}
               </text>
             </g>
