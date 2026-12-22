@@ -2,8 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --lumi-fg: 255 255 255;
+}
+
 .font-serif { font-family: 'Cormorant Garamond', serif; }
 body { font-family: 'Jost', sans-serif; }
+
+/* Admin/Partner Portal light-mode toggle. Both dashboards are built almost
+   entirely from Tailwind's white-opacity utilities (text-white/40,
+   bg-white/3, border-white/8, ...) tuned to read against a near-black page
+   -- rewriting every one of those classes by hand across two large pages
+   plus their builder components would be slow and risky. Flipping what
+   "white" resolves to (via tailwind.config.js) instead makes every one of
+   those already-written classes produce the correct light-mode tone on its
+   own: a light page gets dark "foreground" text/overlays/borders instead of
+   white-on-white. The page background and base text color are set here
+   directly since they're literal hex, not white-opacity-based. */
+.lumi-light {
+  --lumi-fg: 23 20 15;
+  background-color: #f6f3ec;
+  color: rgb(23 20 15);
+  color-scheme: light;
+}
 
 /* Admin-set "Font Color" override — recolors every piece of text on an
    invitation (headings, body copy, RSVP form) to one chosen color.
