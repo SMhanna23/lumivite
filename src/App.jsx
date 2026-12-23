@@ -99,6 +99,18 @@ export default function App() {
   const { user } = useAuthRole(ownerAuth)
   const { user: venueUser, role: venueRole, active: venueActive } = useAuthRole(venueAuth)
 
+  // The Landing page embeds /demo live in an iframe for its hero preview --
+  // real guests on an actual phone never see a scrollbar track at all, but
+  // a desktop browser renders one inside the iframe since it's still a full
+  // desktop browser engine under the hood. Hidden only when actually
+  // embedded (see .lumi-embedded in index.css), so visiting any page
+  // directly in its own tab is unaffected.
+  useEffect(() => {
+    if (window.self !== window.top) {
+      document.documentElement.classList.add("lumi-embedded")
+    }
+  }, [])
+
   return (
     <BrowserRouter>
       <PixelPageView />

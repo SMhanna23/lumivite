@@ -9,6 +9,19 @@
 .font-serif { font-family: 'Cormorant Garamond', serif; }
 body { font-family: 'Jost', sans-serif; }
 
+/* Hides the scrollbar track only when a page is actually embedded in an
+   iframe (set via App.jsx) -- e.g. the Landing page's live hero preview of
+   /demo. A real phone never shows this track at all; it only appears
+   because a desktop browser renders the iframe with its normal desktop
+   scrollbar. Visiting any page directly in its own tab is unaffected. */
+.lumi-embedded {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.lumi-embedded::-webkit-scrollbar {
+  display: none;
+}
+
 /* Admin/Partner Portal light-mode toggle. Both dashboards are built almost
    entirely from Tailwind's white-opacity utilities (text-white/40,
    bg-white/3, border-white/8, ...) tuned to read against a near-black page
