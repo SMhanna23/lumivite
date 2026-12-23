@@ -1,35 +1,19 @@
-import { motion, AnimatePresence } from "framer-motion"
-import { useState, useEffect, useRef } from "react"
+import { motion } from "framer-motion"
+import { useState, useEffect } from "react"
 import Lenis from "lenis"
 import Logo from "../components/Logo"
 
-// A looping preview of the real product, not a decorative mockup: the exact
-// envelope-opening video every Dark Luxury invitation uses, framed like a
-// phone. Once the envelope visibly finishes opening, a reveal screen (the
-// same couple/countdown content shown in the template gallery below) fades
-// in, then the video restarts and the cycle repeats.
+// The actual live Dark Luxury demo, embedded and interactive -- not a
+// recording or a fake mockup. Visitors tap the real envelope and scroll
+// through the real invitation, right inside the hero. Mounted after a short
+// delay so this (a full second copy of the page, with its own video/fonts)
+// doesn't compete with Landing's own first paint.
 function InvitationPreview() {
-  const videoRef = useRef(null)
-  const [revealed, setRevealed] = useState(false)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    const v = videoRef.current
-    if (!v) return
-    const onTimeUpdate = () => {
-      if (v.duration && v.currentTime >= v.duration - 0.2) setRevealed(true)
-    }
-    const onEnded = () => {
-      setRevealed(false)
-      v.currentTime = 0
-      v.play().catch(() => {})
-    }
-    v.addEventListener("timeupdate", onTimeUpdate)
-    v.addEventListener("ended", onEnded)
-    v.play().catch(() => {})
-    return () => {
-      v.removeEventListener("timeupdate", onTimeUpdate)
-      v.removeEventListener("ended", onEnded)
-    }
+    const t = setTimeout(() => setReady(true), 400)
+    return () => clearTimeout(t)
   }, [])
 
   return (
@@ -39,28 +23,18 @@ function InvitationPreview() {
       <div className="relative rounded-[2.5rem] p-2.5 shadow-2xl" style={{ background: "#15110c", border: "1px solid rgba(201,169,110,0.3)" }}>
         <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-16 h-4 bg-black rounded-full z-20" />
         <div className="relative rounded-[1.9rem] overflow-hidden bg-black" style={{ aspectRatio: "9/19.5" }}>
-          <video ref={videoRef} src="/BlackEnvelope.mp4" muted playsInline preload="auto"
-            className="absolute inset-0 w-full h-full object-cover" />
-          <AnimatePresence>
-            {revealed && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                transition={{ duration: 0.6 }}
-                className="absolute inset-0 flex flex-col items-center justify-center text-center px-6"
-                style={{ background: "radial-gradient(ellipse at 50% 30%, #2d1a0e 0%, #0a0806 70%)" }}>
-                <p className="text-[#c9a96e] text-[0.6rem] tracking-[0.3em] uppercase mb-3">You're Invited</p>
-                <p className="font-serif text-2xl font-light text-white">Christopher</p>
-                <p className="text-[#c9a96e] text-lg font-serif italic my-0.5">&amp;</p>
-                <p className="font-serif text-2xl font-light text-white mb-4">Joelle</p>
-                <div className="flex gap-1.5">
-                  {["198", "03", "00", "34"].map((v, i) => (
-                    <div key={i} className="w-9 h-9 bg-white/10 rounded-md flex items-center justify-center text-xs font-bold text-white">{v}</div>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {ready ? (
+            <iframe src="/demo" title="Live Lumivite invitation demo" loading="lazy"
+              className="absolute inset-0 w-full h-full border-0" />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center"
+              style={{ background: "radial-gradient(ellipse at 50% 30%, #2d1a0e 0%, #0a0806 70%)" }}>
+              <div className="w-8 h-8 rounded-full animate-spin" style={{ border: "2px solid rgba(201,169,110,0.25)", borderTopColor: "#c9a96e" }} />
+            </div>
+          )}
         </div>
       </div>
+      <p className="text-center text-white/30 text-xs mt-4 tracking-wide">👆 Tap to open — this is the real thing</p>
     </div>
   )
 }
