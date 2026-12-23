@@ -12,6 +12,10 @@ import BuildBirthdayModal from "../components/admin/BuildBirthdayModal"
 import BuildOccasionModal from "../components/admin/BuildOccasionModal"
 import DashboardShell from "../components/dashboard/DashboardShell"
 import StatCard from "../components/dashboard/StatCard"
+import { ToastProvider, useToast } from "../components/dashboard/Toast"
+import { ConfirmProvider, useConfirm } from "../components/dashboard/ConfirmDialog"
+import StatusBoard from "../components/dashboard/StatusBoard"
+import { StatusBreakdownChart, TrendChart } from "../components/dashboard/OverviewCharts"
 import { last7DaysCounts } from "../lib/adminHelpers"
 
 const normalizeName = s => (s || "").trim().toLowerCase().replace(/\s+/g, " ")
@@ -70,7 +74,20 @@ const STATUS_CONFIG = {
 }
 
 export default function Admin() {
+  return (
+    <ToastProvider>
+      <ConfirmProvider>
+        <AdminInner />
+      </ConfirmProvider>
+    </ToastProvider>
+  )
+}
+
+function AdminInner() {
+  const toast = useToast()
+  const confirm = useConfirm()
   const [tab, setTab] = useState("overview")
+  const [ordersView, setOrdersView] = useState("list")
   const [orders, setOrders] = useState([])
   const [rsvps, setRsvps] = useState([])
   const [loading, setLoading] = useState(true)
@@ -127,10 +144,10 @@ export default function Admin() {
       if (snap.exists() && snap.data().guestList?.length) {
         setGuestLines(guestListToLines(snap.data().guestList))
       } else if (!silent) {
-        alert("No saved guest list found for this wedding yet.")
+        toast.error("No saved guest list found for this wedding yet.")
       }
     } catch {
-      if (!silent) alert("Couldn't load the saved list — try again.")
+      if (!silent) toast.error("Couldn't load the saved list — try again.")
     }
     if (!silent && guestRestoreRequestRef.current === slug) setGuestListRestoring(false)
   }
@@ -237,9 +254,10 @@ export default function Admin() {
       if (res.ok) {
         setVenueResetLink(data.resetLink || null)
         setVenueForm({ name: "", contactName: "", contactEmail: "", contactPhone: "", ownerNote: "" })
+        toast.success("Partner account created")
         fetchAll()
       } else {
-        alert(data.error || "Could not create venue")
+        toast.error(data.error || "Could not create venue")
       }
     } catch (e) { console.error(e) }
     setVenueCreating(false)
@@ -258,14 +276,14 @@ export default function Admin() {
   }
 
   const deleteVenue = async (id) => {
-    if (!confirm("Delete this venue account? This also deletes their login.")) return
+    if (!(await confirm({ title: "Delete this venue account?", body: "This also deletes their login." }))) return
     try {
       const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch(`/api/venues?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       })
-      if (res.ok) setVenues(vs => vs.filter(v => v.id !== id))
+      if (res.ok) { setVenues(vs => vs.filter(v => v.id !== id)); toast.success("Partner account deleted") }
     } catch (e) { console.error(e) }
   }
 
@@ -296,7 +314,7 @@ export default function Admin() {
   }
 
   const deleteFinanceEntry = async (id) => {
-    if (!confirm("Delete this finance entry?")) return
+    if (!(await confirm({ title: "Delete this finance entry?" }))) return
     try {
       const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch(`/api/finance?id=${encodeURIComponent(id)}`, {
@@ -334,7 +352,7 @@ export default function Admin() {
   }
 
   const deletePlannerLink = async (id) => {
-    if (!confirm("Delete this planner link? This can't be undone.")) return
+    if (!(await confirm({ title: "Delete this planner link?", body: "This can't be undone." }))) return
     try {
       const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch(`/api/planner-link?id=${encodeURIComponent(id)}`, {
@@ -349,11 +367,11 @@ export default function Admin() {
     try {
       await updateDoc(doc(db, "orders", orderId), { status: newStatus })
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o))
-    } catch (e) { alert("Error: " + e.message) }
+    } catch (e) { toast.error("Error: " + e.message) }
   }
 
   const handleDeleteOrder = async (orderId) => {
-    if (!confirm("Delete this order? This will also delete the invitation and all RSVPs. Cannot be undone.")) return
+    if (!(await confirm({ title: "Delete this order?", body: "This will also delete the invitation and all RSVPs. Cannot be undone." }))) return
     try {
       const order = orders.find(o => o.id === orderId)
       const slug = order.slug || (order.template === "birthday"
@@ -379,15 +397,16 @@ export default function Admin() {
       setOrders(prev => prev.filter(o => o.id !== orderId))
       setRsvps(prev => prev.filter(r => !deletedIds.has(r.id)))
       if (selectedOrder?.id === orderId) setSelectedOrder(null)
-    } catch (e) { alert("Error: " + e.message) }
+      toast.success("Order deleted")
+    } catch (e) { toast.error("Error: " + e.message) }
   }
 
   const handleDeleteRsvp = async (rsvpId) => {
-    if (!confirm("Remove this RSVP?")) return
+    if (!(await confirm({ title: "Remove this RSVP?" }))) return
     try {
       await deleteDoc(doc(db, "rsvps", rsvpId))
       setRsvps(prev => prev.filter(r => r.id !== rsvpId))
-    } catch (e) { alert("Error: " + e.message) }
+    } catch (e) { toast.error("Error: " + e.message) }
   }
 
   const exportRSVP = () => {
@@ -445,14 +464,15 @@ export default function Admin() {
     try {
       const token = await ownerAuth.currentUser.getIdToken()
       const res = await fetch("/api/backup", { headers: { Authorization: `Bearer ${token}` } })
-      if (!res.ok) { alert("Backup failed — try again."); return }
+      if (!res.ok) { toast.error("Backup failed — try again."); return }
       const blob = await res.blob()
       const a = document.createElement("a")
       a.href = URL.createObjectURL(blob)
       a.download = `lumivite-backup-${new Date().toISOString().slice(0, 10)}.json`
       a.click()
+      toast.success("Backup downloaded")
     } catch (e) {
-      alert("Backup failed — try again.")
+      toast.error("Backup failed — try again.")
     }
     setBackingUp(false)
   }
@@ -496,10 +516,10 @@ export default function Admin() {
           <div className="text-center py-20 text-white/30">Loading...</div>
         ) : (
 
-          <>
+          <AnimatePresence mode="wait">
             {/* OVERVIEW TAB */}
             {tab === "overview" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <motion.div key="overview" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                   <StatCard label="Total Orders" value={orders.length} icon="📦" color="#c9a96e"
                     delta={ordersTrend.reduce((a, b) => a + b, 0)} sparkline={ordersTrend} delay={0} />
@@ -509,8 +529,25 @@ export default function Admin() {
                   <StatCard label="Total Guests" value={totalPersons} icon="👥" color="#60a5fa" delay={0.15} />
                 </div>
 
+                <div className="grid md:grid-cols-2 gap-6 mb-8">
+                  <div className="bg-white/3 border border-white/8 rounded-2xl p-5">
+                    <h3 className="text-white/70 text-sm uppercase tracking-wider mb-4">Orders by Status</h3>
+                    <StatusBreakdownChart data={Object.entries(STATUS_CONFIG).map(([key, cfg]) => ({
+                      label: cfg.label, color: cfg.color,
+                      count: orders.filter(o => (o.status || "pending_payment") === key).length,
+                    }))} />
+                  </div>
+                  <div className="bg-white/3 border border-white/8 rounded-2xl p-5">
+                    <h3 className="text-white/70 text-sm uppercase tracking-wider mb-4">Last 7 Days</h3>
+                    <TrendChart series={[
+                      { label: "Orders", color: "#c9a96e", data: ordersTrend },
+                      { label: "RSVPs", color: "#60a5fa", data: rsvpsTrend },
+                    ]} />
+                  </div>
+                </div>
+
                 <h3 className="text-white/70 text-sm uppercase tracking-wider mb-4">Recent Activity</h3>
-                <div className="space-y-2">
+                <motion.div className="space-y-2" variants={{ show: { transition: { staggerChildren: 0.04 } } }} initial="hidden" animate="show">
                   {[
                     ...orders.map(o => ({ type: "order", id: o.id, at: o.createdAt, label: `New order — ${orderTitle(o)}`, tabTo: "orders" })),
                     ...rsvps.map(r => ({ type: "rsvp", id: r.id, at: r.createdAt, label: `${r.attending ? "✅" : "❌"} RSVP from ${r.name} — ${r.wedding}`, tabTo: "rsvps" })),
@@ -519,39 +556,68 @@ export default function Admin() {
                     .sort((a, b) => (b.at?.toMillis?.() || 0) - (a.at?.toMillis?.() || 0))
                     .slice(0, 8)
                     .map(item => (
-                      <button key={`${item.type}-${item.id}`} onClick={() => setTab(item.tabTo)}
-                        className="w-full text-left flex items-center justify-between gap-3 bg-white/3 border border-white/8 rounded-xl px-4 py-3 hover:border-[#c9a96e]/30 transition">
+                      <motion.button key={`${item.type}-${item.id}`} onClick={() => setTab(item.tabTo)}
+                        variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+                        whileHover={{ y: -2 }}
+                        className="w-full text-left flex items-center justify-between gap-3 bg-white/3 border border-white/8 rounded-xl px-4 py-3 hover:border-[#c9a96e]/30 transition-colors">
                         <span className="text-white/70 text-sm truncate">{item.label}</span>
                         <span className="text-white/25 text-xs flex-shrink-0">
                           {item.at?.toDate ? item.at.toDate().toLocaleDateString() : ""}
                         </span>
-                      </button>
+                      </motion.button>
                     ))}
                   {orders.length === 0 && rsvps.length === 0 && (
                     <p className="text-white/20 text-sm">Nothing yet.</p>
                   )}
-                </div>
+                </motion.div>
               </motion.div>
             )}
 
             {/* ORDERS TAB */}
             {tab === "orders" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <motion.div key="orders" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
                 <div className="flex justify-between items-center mb-4">
                   <p className="text-white/40 text-sm">{orders.length} orders received</p>
-                  <button onClick={exportOrders}
-                    className="text-sm px-4 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
-                    ⬇ Export CSV
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-1">
+                      {[{ id: "list", label: "☰ List" }, { id: "board", label: "▦ Board" }].map(v => (
+                        <button key={v.id} onClick={() => setOrdersView(v.id)}
+                          className="text-xs px-3 py-1.5 rounded-lg transition"
+                          style={{ background: ordersView === v.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.05)", color: ordersView === v.id ? "black" : "rgb(var(--lumi-fg) / 0.5)" }}>
+                          {v.label}
+                        </button>
+                      ))}
+                    </div>
+                    <button onClick={exportOrders}
+                      className="text-sm px-4 py-2 rounded-xl border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition">
+                      ⬇ Export CSV
+                    </button>
+                  </div>
                 </div>
 
                 {orders.length === 0 ? (
                   <div className="text-center py-20 text-white/20">No orders yet</div>
+                ) : ordersView === "board" ? (
+                  <StatusBoard
+                    columns={Object.entries(STATUS_CONFIG).map(([key, cfg]) => ({ key, label: cfg.label, color: cfg.color }))}
+                    items={orders}
+                    getStatus={o => o.status || "pending_payment"}
+                    onSelect={o => { setOrdersView("list"); setSelectedOrder(o) }}
+                    renderCard={order => (
+                      <>
+                        <p className="text-white text-sm font-medium truncate">{orderTitle(order)}</p>
+                        <p className="text-white/40 text-xs mt-1 truncate">{templateName[order.template]} {order.isGift ? "· 🎁 Gift" : `· ${order.package?.toUpperCase() || ""}`}</p>
+                        <p className="text-[#c9a96e] text-xs mt-1.5">
+                          {order.customPrice ? `$${order.customPrice}` : order.template === "birthday" || order.template === "occasion" ? "$80" : order.package === "bronze" ? "$89" : order.package === "silver" ? "$139" : "$279"}
+                        </p>
+                      </>
+                    )}
+                  />
                 ) : (
                   <div className="grid gap-4">
                     {orders.slice(orderPage * ORDERS_PER_PAGE, (orderPage + 1) * ORDERS_PER_PAGE).map(order => (
-                      <motion.div key={order.id} layout
-                        className="bg-white/3 border border-white/8 rounded-2xl overflow-hidden hover:border-[#c9a96e]/20 transition cursor-pointer"
+                      <motion.div key={order.id} layout whileHover={{ y: -2 }}
+                        className="bg-white/3 border border-white/8 rounded-2xl overflow-hidden hover:border-[#c9a96e]/20 transition-colors cursor-pointer"
                         onClick={() => setSelectedOrder(selectedOrder?.id === order.id ? null : order)}>
                         <div className="p-5 flex items-center gap-4">
                           <div className="text-2xl">{order.isGift ? "🎁" : templateIcon[order.template] || "💍"}</div>
@@ -677,7 +743,7 @@ export default function Admin() {
                   </div>
                 )}
                 {/* Pagination */}
-                {orders.length > ORDERS_PER_PAGE && (
+                {ordersView === "list" && orders.length > ORDERS_PER_PAGE && (
                   <div className="flex items-center justify-center gap-3 mt-6">
                     <button onClick={() => setOrderPage(p => Math.max(0, p - 1))} disabled={orderPage === 0}
                       className="px-4 py-2 rounded-xl text-sm border border-white/10 text-white/50 hover:border-[#c9a96e] hover:text-[#c9a96e] transition disabled:opacity-30">
@@ -697,7 +763,7 @@ export default function Admin() {
 
             {/* RSVPs TAB */}
             {tab === "rsvps" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <motion.div key="rsvps" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
 
                 {/* Wedding Selector */}
                 {weddings.length > 1 && (
@@ -754,10 +820,11 @@ export default function Admin() {
                 {filteredRsvps.length === 0 ? (
                   <div className="text-center py-20 text-white/20">No RSVPs yet</div>
                 ) : (
-                  <div className="grid gap-3">
+                  <motion.div className="grid gap-3" variants={{ show: { transition: { staggerChildren: 0.03 } } }} initial="hidden" animate="show">
                     {filteredRsvps.map(rsvp => (
-                      <motion.div key={rsvp.id} layout
-                        className="bg-white/3 border border-white/8 rounded-xl p-4 flex items-center gap-4 hover:border-white/15 transition">
+                      <motion.div key={rsvp.id} layout whileHover={{ y: -2 }}
+                        variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+                        className="bg-white/3 border border-white/8 rounded-xl p-4 flex items-center gap-4 hover:border-white/15 transition-colors">
                         <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${rsvp.attending ? "bg-[#4ade80]" : "bg-red-400"}`} />
                         <div className="flex-1 min-w-0">
                           <p className="font-medium text-white">{rsvp.name}</p>
@@ -781,48 +848,52 @@ export default function Admin() {
                         </div>
                       </motion.div>
                     ))}
-                  </div>
+                  </motion.div>
                 )}
               </motion.div>
             )}
             {/* GUEST LINKS TAB */}
             {tab === "guests" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <motion.div key="guests" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
                 <div className="max-w-2xl">
                   <p className="text-white/40 text-sm mb-6">
                     Generate a personalized invitation link per guest — their name will be pre-filled in the RSVP form automatically.
                   </p>
 
-                  {/* Invitation selector */}
-                  <div className="mb-4">
-                    <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">Select Order</label>
-                    <DarkSelect value={guestSlug} onChange={setGuestSlug} placeholder="— Select an order —"
-                      className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#c9a96e]"
-                      options={orders.map(o => {
-                        const slug = o.slug || (o.template === "birthday"
-                          ? `${o.groomName?.toLowerCase()}-birthday`.replace(/\s/g, "")
-                          : o.template === "occasion"
-                          ? `${o.groomName?.toLowerCase()}-occasion`.replace(/\s/g, "")
-                          : `${o.groomName?.toLowerCase()}-${o.brideName?.toLowerCase()}`.replace(/\s/g, ""))
-                        return { value: slug, label: orderTitle(o) }
-                      })} />
-                  </div>
+                  <div className="bg-white/3 border border-white/8 rounded-2xl p-5 mb-5">
+                    <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-4">① Choose the Order</p>
+                    {/* Invitation selector */}
+                    <div className="mb-4">
+                      <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">Select Order</label>
+                      <DarkSelect value={guestSlug} onChange={setGuestSlug} placeholder="— Select an order —"
+                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#c9a96e]"
+                        options={orders.map(o => {
+                          const slug = o.slug || (o.template === "birthday"
+                            ? `${o.groomName?.toLowerCase()}-birthday`.replace(/\s/g, "")
+                            : o.template === "occasion"
+                            ? `${o.groomName?.toLowerCase()}-occasion`.replace(/\s/g, "")
+                            : `${o.groomName?.toLowerCase()}-${o.brideName?.toLowerCase()}`.replace(/\s/g, ""))
+                          return { value: slug, label: orderTitle(o) }
+                        })} />
+                    </div>
 
-                  {/* Slug override */}
-                  <div className="mb-6">
-                    <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">
-                      Slug <span className="text-white/20 normal-case font-normal">(auto-filled — override if you used a custom slug)</span>
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <span className="text-white/20 text-sm whitespace-nowrap">lumivite.net/i/</span>
-                      <input value={guestSlug} onChange={e => setGuestSlug(e.target.value)}
-                        placeholder="e.g. john-sarah"
-                        className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#c9a96e]" />
+                    {/* Slug override */}
+                    <div>
+                      <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">
+                        Slug <span className="text-white/20 normal-case font-normal">(auto-filled — override if you used a custom slug)</span>
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <span className="text-white/20 text-sm whitespace-nowrap">lumivite.net/i/</span>
+                        <input value={guestSlug} onChange={e => setGuestSlug(e.target.value)}
+                          placeholder="e.g. john-sarah"
+                          className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#c9a96e]" />
+                      </div>
                     </div>
                   </div>
 
                   {/* Guest names input */}
-                  <div className="mb-6">
+                  <div className="bg-white/3 border border-white/8 rounded-2xl p-5 mb-5">
+                    <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-4">② Build the Guest List</p>
                     <div className="flex items-center justify-between mb-2">
                       <label className="text-white/30 text-xs uppercase tracking-widest">
                         Guest List <span className="text-white/20 normal-case font-normal">(one per line — add ", 2" for couples/families, then ", NO" to hide the gift registry from them)</span>
@@ -884,9 +955,9 @@ export default function Admin() {
 
                   {/* Generated links */}
                   {guestLinks.length > 0 && guestSlug && (
-                    <div>
+                    <div className="bg-white/3 border border-white/8 rounded-2xl p-5">
                       <div className="flex items-center justify-between mb-3">
-                        <p className="text-[#c9a96e] text-xs uppercase tracking-widest">{guestLinks.length} Personalized Links</p>
+                        <p className="text-[#c9a96e] text-xs uppercase tracking-widest">③ {guestLinks.length} Personalized Links</p>
                         <button
                           onClick={() => {
                             const all = guestLinks.map(g => `${g.name}:\n${g.url}`).join("\n\n")
@@ -967,12 +1038,14 @@ export default function Admin() {
 
             {/* PLANNER ORDERS TAB */}
             {tab === "planner" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <motion.div key="planner" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
                 <div className="max-w-2xl">
                   <p className="text-white/40 text-sm mb-6">
                     Generate a locked order link for a wedding planner or a custom-price deal. The client opens the link, starts straight at Details, and never sees package pricing or a back button — the package, template, and price are already fixed by you.
                   </p>
 
+                  <div className="bg-white/3 border border-white/8 rounded-2xl p-5 mb-5">
+                  <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-4">① Configure the Link</p>
                   <div className="mb-4">
                     <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">Event Type</label>
                     <div className="flex gap-2">
@@ -1053,15 +1126,18 @@ export default function Admin() {
                     style={{ background: "#c9a96e" }}>
                     {plannerCreating ? "Creating..." : "🔗 Create Order Link"}
                   </button>
+                  </div>
 
                   {plannerLinks.length > 0 && (
-                    <div className="mt-8">
-                      <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">{plannerLinks.length} Links Created</p>
-                      <div className="grid gap-2">
+                    <div className="bg-white/3 border border-white/8 rounded-2xl p-5">
+                      <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">② {plannerLinks.length} Links Created</p>
+                      <motion.div className="grid gap-2" variants={{ show: { transition: { staggerChildren: 0.03 } } }} initial="hidden" animate="show">
                         {plannerLinks.map(link => {
                           const url = `https://www.lumivite.net/planner-order/${link.id}`
                           return (
-                            <div key={link.id} className="bg-white/3 border border-white/8 rounded-xl p-3 flex items-center gap-3 hover:border-white/15 transition">
+                            <motion.div key={link.id} whileHover={{ y: -2 }}
+                              variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+                              className="bg-white/3 border border-white/8 rounded-xl p-3 flex items-center gap-3 hover:border-white/15 transition-colors">
                               <div className="flex-1 min-w-0">
                                 <p className="text-white text-sm font-medium">
                                   {link.eventType === "wedding" ? `${link.package} · ${templateName[link.template] || link.template}` : (templateName[link.template] || link.eventType)}
@@ -1090,10 +1166,10 @@ export default function Admin() {
                                 className="flex-shrink-0 text-xs px-3 py-1.5 rounded-lg border border-white/10 text-white/40 hover:text-red-400 hover:border-red-400/30 transition">
                                 🗑
                               </button>
-                            </div>
+                            </motion.div>
                           )
                         })}
-                      </div>
+                      </motion.div>
                     </div>
                   )}
                 </div>
@@ -1102,12 +1178,14 @@ export default function Admin() {
 
             {/* VENUES TAB */}
             {tab === "venues" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <motion.div key="venues" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
                 <div className="max-w-2xl">
                   <p className="text-white/40 text-sm mb-6">
                     Create a login for a venue, hotel, or event planner. They get their own Event Partner Portal at lumivite.net/partner/login to manage their event calendar, deposits, and vendor coordination — separate from your admin dashboard.
                   </p>
 
+                  <div className="bg-white/3 border border-white/8 rounded-2xl p-5 mb-5">
+                  <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-4">① Partner Details</p>
                   <div className="grid grid-cols-2 gap-3 mb-4">
                     <div>
                       <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">Partner Name</label>
@@ -1147,6 +1225,7 @@ export default function Admin() {
                     style={{ background: "#c9a96e" }}>
                     {venueCreating ? "Creating..." : "🏛️ Create Partner Account"}
                   </button>
+                  </div>
 
                   {venueResetLink && (
                     <div className="mt-4 p-4 rounded-xl border" style={{ borderColor: "rgba(74,222,128,0.3)", background: "rgba(74,222,128,0.06)" }}>
@@ -1164,11 +1243,14 @@ export default function Admin() {
                   )}
 
                   {venues.length > 0 && (
-                    <div className="mt-8">
-                      <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">{venues.length} Partner{venues.length !== 1 ? "s" : ""}</p>
-                      <div className="grid gap-2">
+                    <div className="bg-white/3 border border-white/8 rounded-2xl p-5">
+                      <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-3">② {venues.length} Partner{venues.length !== 1 ? "s" : ""}</p>
+                      <motion.div className="grid gap-2" variants={{ show: { transition: { staggerChildren: 0.03 } } }} initial="hidden" animate="show">
                         {venues.map(v => (
-                          <div key={v.id} className="bg-white/3 border border-white/8 rounded-xl p-3 flex items-center gap-3 hover:border-white/15 transition">
+                          <motion.div key={v.id} whileHover={{ y: -2 }}
+                            variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+                            className="rounded-xl p-3 flex items-center gap-3 transition-colors"
+                            style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                             <div className="flex-1 min-w-0">
                               <p className="text-white text-sm font-medium">
                                 {v.name}
@@ -1188,9 +1270,9 @@ export default function Admin() {
                               className="flex-shrink-0 text-xs px-3 py-1.5 rounded-lg border border-white/10 text-white/40 hover:text-red-400 hover:border-red-400/30 transition">
                               🗑
                             </button>
-                          </div>
+                          </motion.div>
                         ))}
-                      </div>
+                      </motion.div>
                     </div>
                   )}
                 </div>
@@ -1199,7 +1281,7 @@ export default function Admin() {
 
             {/* FINANCE TAB */}
             {tab === "finance" && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <motion.div key="finance" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
                 <div className="max-w-2xl">
                   <p className="text-white/40 text-sm mb-6">
                     Keep a simple ledger of what clients actually paid — separate from the Orders tab, so you can log any payment (cash, a planner deal, a partial payment) with its own date.
@@ -1216,6 +1298,8 @@ export default function Admin() {
                     </div>
                   </div>
 
+                  <div className="bg-white/3 border border-white/8 rounded-2xl p-5 mb-6">
+                  <p className="text-[#c9a96e] text-xs uppercase tracking-widest mb-4">① Log a Payment</p>
                   <div className="grid grid-cols-2 gap-3 mb-3">
                     <div>
                       <label className="text-white/30 text-xs uppercase tracking-widest mb-2 block">Client Name</label>
@@ -1246,10 +1330,11 @@ export default function Admin() {
                   </div>
 
                   <button onClick={addFinanceEntry} disabled={financeSaving || !financeForm.clientName || !financeForm.amount}
-                    className="px-6 py-3 rounded-xl font-semibold text-sm text-black disabled:opacity-30 transition mb-8"
+                    className="px-6 py-3 rounded-xl font-semibold text-sm text-black disabled:opacity-30 transition"
                     style={{ background: "#c9a96e" }}>
                     {financeSaving ? "Adding..." : "+ Add Entry"}
                   </button>
+                  </div>
 
                   {financeByMonth.length === 0 ? (
                     <p className="text-white/20 text-sm text-center py-10">No finance entries yet</p>
@@ -1258,14 +1343,17 @@ export default function Admin() {
                       {financeByMonth.map(([month, entries]) => {
                         const subtotal = entries.reduce((sum, e) => sum + (e.amount || 0), 0)
                         return (
-                          <div key={month}>
-                            <div className="flex items-center justify-between mb-2">
+                          <div key={month} className="bg-white/3 border border-white/8 rounded-2xl p-5">
+                            <div className="flex items-center justify-between mb-3">
                               <p className="text-[#c9a96e] text-xs uppercase tracking-widest">{monthLabel(month)}</p>
                               <p className="text-white/40 text-xs">${subtotal.toLocaleString()}</p>
                             </div>
-                            <div className="grid gap-2">
+                            <motion.div className="grid gap-2" variants={{ show: { transition: { staggerChildren: 0.03 } } }} initial="hidden" animate="show">
                               {entries.map(entry => (
-                                <div key={entry.id} className="bg-white/3 border border-white/8 rounded-xl p-3 flex items-center gap-3 hover:border-white/15 transition">
+                                <motion.div key={entry.id} whileHover={{ y: -2 }}
+                                  variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+                                  className="rounded-xl p-3 flex items-center gap-3 transition-colors"
+                                  style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                                   <div className="flex-1 min-w-0">
                                     <p className="text-white text-sm font-medium">
                                       {entry.clientName}
@@ -1279,9 +1367,9 @@ export default function Admin() {
                                     className="flex-shrink-0 text-xs px-3 py-1.5 rounded-lg border border-white/10 text-white/40 hover:text-red-400 hover:border-red-400/30 transition">
                                     🗑
                                   </button>
-                                </div>
+                                </motion.div>
                               ))}
-                            </div>
+                            </motion.div>
                           </div>
                         )
                       })}
@@ -1291,7 +1379,7 @@ export default function Admin() {
               </motion.div>
             )}
 
-          </>
+          </AnimatePresence>
         )}
     </DashboardShell>
   )

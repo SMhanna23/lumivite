@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { motion } from "framer-motion"
+import { motion, AnimatePresence } from "framer-motion"
 import { signOut } from "firebase/auth"
 import { venueAuth } from "../firebase"
 import { useAuthRole } from "../hooks/useAuthRole"
@@ -10,6 +10,9 @@ import DayOfSheet from "../components/DayOfSheet"
 import CalendarGrid from "../components/CalendarGrid"
 import DashboardShell from "../components/dashboard/DashboardShell"
 import StatCard from "../components/dashboard/StatCard"
+import { ToastProvider, useToast } from "../components/dashboard/Toast"
+import { ConfirmProvider, useConfirm } from "../components/dashboard/ConfirmDialog"
+import StatusBoard from "../components/dashboard/StatusBoard"
 
 // Flip to true once Firebase Storage is activated (Blaze plan) on the console.
 const ATTACHMENTS_ENABLED = false
@@ -78,7 +81,20 @@ const remainingBalance = (budget) => {
 }
 
 export default function PartnerPortal() {
+  return (
+    <ToastProvider>
+      <ConfirmProvider>
+        <PartnerPortalInner />
+      </ConfirmProvider>
+    </ToastProvider>
+  )
+}
+
+function PartnerPortalInner() {
+  const toast = useToast()
+  const confirm = useConfirm()
   const { user, venueId } = useAuthRole(venueAuth)
+  const [eventsView, setEventsView] = useState("list")
   const [venueName, setVenueName] = useState("")
   const [accountState, setAccountState] = useState("checking") // checking | active | paused | deleted
   const [tab, setTab] = useState("dashboard") // dashboard | events | appointments
@@ -164,8 +180,9 @@ export default function PartnerPortal() {
       const headers = { ...(await authHeader()), "Content-Type": "application/json" }
       const body = { ...form, eventId: editingId === "new" ? undefined : editingId }
       const res = await fetch(`/api/venue-events?venueId=${venueId}`, { method: "PUT", headers, body: JSON.stringify(body) })
-      if (res.ok) { setEditingId(null); loadAll() }
-    } catch (_) {}
+      if (res.ok) { setEditingId(null); loadAll(); toast.success("Event saved") }
+      else toast.error("Couldn't save the event — try again.")
+    } catch (_) { toast.error("Couldn't save the event — try again.") }
     setSaving(false)
   }
 
@@ -182,6 +199,7 @@ export default function PartnerPortal() {
   }
 
   const remove = async (eventId) => {
+    if (!(await confirm({ title: "Delete this event?", body: "This can't be undone." }))) return
     try {
       const headers = await authHeader()
       await fetch(`/api/venue-events?venueId=${venueId}&eventId=${eventId}`, { method: "DELETE", headers })
@@ -193,7 +211,7 @@ export default function PartnerPortal() {
   // event form never touches them, so they can't be silently wiped.
   const uploadAttachment = async (file) => {
     if (!file) return
-    if (file.size > 3 * 1024 * 1024) { alert("That file is too large — 3MB max."); return }
+    if (file.size > 3 * 1024 * 1024) { toast.error("That file is too large — 3MB max."); return }
     setAttachmentUploading(true)
     try {
       const base64 = await new Promise((resolve, reject) => {
@@ -212,10 +230,10 @@ export default function PartnerPortal() {
         loadAll()
       } else {
         const err = await res.json().catch(() => ({}))
-        alert(`${err.error || "Upload failed"}${err.detail ? `\n\n${err.detail}` : ""}`)
+        toast.error(`${err.error || "Upload failed"}${err.detail ? ` — ${err.detail}` : ""}`)
       }
     } catch (e) {
-      alert(`Upload failed\n\n${e?.message || e}`)
+      toast.error(`Upload failed — ${e?.message || e}`)
     }
     setAttachmentUploading(false)
   }
@@ -271,12 +289,14 @@ export default function PartnerPortal() {
       const headers = { ...(await authHeader()), "Content-Type": "application/json" }
       const body = { ...appointmentForm, appointmentId: editingAppointmentId === "new" ? undefined : editingAppointmentId }
       const res = await fetch(`/api/venue-appointments?venueId=${venueId}`, { method: "PUT", headers, body: JSON.stringify(body) })
-      if (res.ok) { setEditingAppointmentId(null); loadAll() }
-    } catch (_) {}
+      if (res.ok) { setEditingAppointmentId(null); loadAll(); toast.success("Appointment saved") }
+      else toast.error("Couldn't save the appointment — try again.")
+    } catch (_) { toast.error("Couldn't save the appointment — try again.") }
     setSavingAppointment(false)
   }
 
   const removeAppointment = async (appointmentId) => {
+    if (!(await confirm({ title: "Delete this appointment?", body: "This can't be undone." }))) return
     try {
       const headers = await authHeader()
       await fetch(`/api/venue-appointments?venueId=${venueId}&appointmentId=${appointmentId}`, { method: "DELETE", headers })
@@ -365,9 +385,10 @@ export default function PartnerPortal() {
 
         {loading && <p className="text-white/30 text-sm">Loading...</p>}
 
+        <AnimatePresence mode="wait">
         {/* ══════════════════ DASHBOARD TAB ══════════════════ */}
         {!loading && tab === "dashboard" && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <motion.div key="dashboard" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
               <StatCard label="Upcoming Events" value={upcomingEventsCount} icon="🎉" color="#4ade80" delay={0} />
               <StatCard label="Upcoming Appointments" value={upcomingAppointmentsCount} icon="🗓️" color="#c9a96e" delay={0.08} />
@@ -393,10 +414,12 @@ export default function PartnerPortal() {
             ) : agenda.length === 0 ? (
               <p className="text-white/30 text-sm">Nothing scheduled yet. Add an event or appointment to see it here.</p>
             ) : (
-              <div className="grid gap-2">
+              <motion.div className="grid gap-2" variants={{ show: { transition: { staggerChildren: 0.03 } } }} initial="hidden" animate="show">
                 {agenda.map(item => (
-                  <button key={`${item.kind}-${item.id}`} onClick={() => switchTab(item.kind === "event" ? "events" : "appointments")}
-                    className="w-full text-left rounded-xl p-4 flex items-center gap-4 transition hover:border-[#c9a96e]/30"
+                  <motion.button key={`${item.kind}-${item.id}`} onClick={() => switchTab(item.kind === "event" ? "events" : "appointments")}
+                    variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+                    whileHover={{ y: -2 }}
+                    className="w-full text-left rounded-xl p-4 flex items-center gap-4 transition-colors hover:border-[#c9a96e]/30"
                     style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                     <span className="text-xl flex-shrink-0">{item.kind === "event" ? "🎉" : "🗓️"}</span>
                     <div className="flex-1 min-w-0">
@@ -406,9 +429,9 @@ export default function PartnerPortal() {
                     <span className="text-xs px-2 py-0.5 rounded-full capitalize flex-shrink-0" style={{ background: `${item.color}22`, color: item.color }}>
                       {item.status}
                     </span>
-                  </button>
+                  </motion.button>
                 ))}
-              </div>
+              </motion.div>
             )}
 
             <div className="mt-8">
@@ -419,14 +442,25 @@ export default function PartnerPortal() {
 
         {/* ══════════════════ EVENTS TAB ══════════════════ */}
         {!loading && tab === "events" && (
-          <>
+          <motion.div key="events" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
             {!editingId && (
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg text-white/70">Your Events</h2>
-                <button onClick={startNew}
-                  className="text-sm px-4 py-2 rounded-lg bg-[#c9a96e] text-black font-medium hover:bg-[#b8965d] transition">
-                  + New Event
-                </button>
+                <div className="flex items-center gap-2">
+                  <div className="flex gap-1">
+                    {[{ id: "list", label: "☰ List" }, { id: "board", label: "▦ Board" }].map(v => (
+                      <button key={v.id} onClick={() => setEventsView(v.id)}
+                        className="text-xs px-3 py-1.5 rounded-lg transition"
+                        style={{ background: eventsView === v.id ? "#c9a96e" : "rgb(var(--lumi-fg) / 0.05)", color: eventsView === v.id ? "black" : "rgb(var(--lumi-fg) / 0.5)" }}>
+                        {v.label}
+                      </button>
+                    ))}
+                  </div>
+                  <button onClick={startNew}
+                    className="text-sm px-4 py-2 rounded-lg bg-[#c9a96e] text-black font-medium hover:bg-[#b8965d] transition">
+                    + New Event
+                  </button>
+                </div>
               </div>
             )}
 
@@ -434,10 +468,32 @@ export default function PartnerPortal() {
               <p className="text-white/30 text-sm">No events yet. Click "+ New Event" to add your first booking.</p>
             )}
 
-            {!editingId && (
-              <div className="grid gap-3">
+            {!editingId && events.length > 0 && eventsView === "board" && (
+              <StatusBoard
+                columns={STATUSES.map(key => ({ key, label: key, color: STATUS_COLOR[key] }))}
+                items={events}
+                getStatus={ev => ev.status || "inquiry"}
+                onSelect={ev => { setEventsView("list"); startEdit(ev) }}
+                renderCard={ev => (
+                  <>
+                    <p className="text-white text-sm font-medium truncate capitalize">{ev.eventName}</p>
+                    <p className="text-white/40 text-xs mt-1 truncate">{ev.date || "No date"} {ev.hallName ? `· ${ev.hallName}` : ""}</p>
+                    {ev.budget?.clientCost > 0 && (
+                      <p className="text-xs mt-1.5" style={{ color: remainingBalance(ev.budget) <= 0 ? "#4ade80" : "#facc15" }}>
+                        ${ev.budget.clientCost} {remainingBalance(ev.budget) <= 0 ? "· Paid" : `· $${remainingBalance(ev.budget)} due`}
+                      </p>
+                    )}
+                  </>
+                )}
+              />
+            )}
+
+            {!editingId && eventsView === "list" && (
+              <motion.div className="grid gap-3" variants={{ show: { transition: { staggerChildren: 0.03 } } }} initial="hidden" animate="show">
                 {events.map(ev => (
-                  <div key={ev.id} className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
+                  <motion.div key={ev.id} whileHover={{ y: -2 }}
+                    variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+                    className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 transition-colors"
                     style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -487,9 +543,9 @@ export default function PartnerPortal() {
                         ✕
                       </button>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
-              </div>
+              </motion.div>
             )}
 
             {editingId && (
@@ -708,12 +764,12 @@ export default function PartnerPortal() {
                 </button>
               </div>
             )}
-          </>
+          </motion.div>
         )}
 
         {/* ══════════════════ APPOINTMENTS TAB ══════════════════ */}
         {!loading && tab === "appointments" && (
-          <>
+          <motion.div key="appointments" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
             {!editingAppointmentId && (
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg text-white/70">Your Appointments</h2>
@@ -729,11 +785,13 @@ export default function PartnerPortal() {
             )}
 
             {!editingAppointmentId && (
-              <div className="grid gap-3">
+              <motion.div className="grid gap-3" variants={{ show: { transition: { staggerChildren: 0.03 } } }} initial="hidden" animate="show">
                 {appointments.map(ap => {
                   const linkedEvent = events.find(e => e.id === ap.linkedEventId)
                   return (
-                    <div key={ap.id} className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
+                    <motion.div key={ap.id} whileHover={{ y: -2 }}
+                      variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+                      className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 transition-colors"
                       style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -765,10 +823,10 @@ export default function PartnerPortal() {
                           ✕
                         </button>
                       </div>
-                    </div>
+                    </motion.div>
                   )
                 })}
-              </div>
+              </motion.div>
             )}
 
             {editingAppointmentId && (
@@ -851,12 +909,12 @@ export default function PartnerPortal() {
                 </button>
               </div>
             )}
-          </>
+          </motion.div>
         )}
 
         {/* ══════════════════ FINANCE TAB ══════════════════ */}
         {!loading && tab === "finance" && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <motion.div key="finance" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
               {[
                 { label: "Total Revenue", value: `$${totalRevenue.toLocaleString()}`, icon: "💵", color: "#3987e5" },
@@ -888,16 +946,18 @@ export default function PartnerPortal() {
 
         {/* ══════════════════ CLIENTS TAB ══════════════════ */}
         {!loading && tab === "clients" && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <motion.div key="clients" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
             <h2 className="text-lg text-white/70 mb-4">Clients</h2>
             {events.length === 0 && leadAppointments.length === 0 ? (
               <p className="text-white/30 text-sm">No clients yet — add an event or appointment to see them here.</p>
             ) : (
-              <div className="grid gap-3 mb-8">
+              <motion.div className="grid gap-3 mb-8" variants={{ show: { transition: { staggerChildren: 0.03 } } }} initial="hidden" animate="show">
                 {events.map(ev => {
                   const linkedAppts = appointments.filter(a => a.linkedEventId === ev.id)
                   return (
-                    <div key={ev.id} className="rounded-xl p-4"
+                    <motion.div key={ev.id} whileHover={{ y: -2 }}
+                      variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
+                      className="rounded-xl p-4 transition-colors"
                       style={{ background: "rgb(var(--lumi-fg) / 0.03)", border: "1px solid rgb(var(--lumi-fg) / 0.08)" }}>
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <p className="text-white font-medium">{ev.eventName}</p>
@@ -915,10 +975,10 @@ export default function PartnerPortal() {
                           ))}
                         </div>
                       )}
-                    </div>
+                    </motion.div>
                   )
                 })}
-              </div>
+              </motion.div>
             )}
 
             {leadAppointments.length > 0 && (
@@ -939,6 +999,7 @@ export default function PartnerPortal() {
             )}
           </motion.div>
         )}
+        </AnimatePresence>
     </DashboardShell>
     {dayOfSheetEvent && <DayOfSheet event={dayOfSheetEvent} onClose={() => setDayOfSheetEvent(null)} />}
     </>
