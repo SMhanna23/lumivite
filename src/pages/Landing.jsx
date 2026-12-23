@@ -1,55 +1,77 @@
-import { motion } from "framer-motion"
-import { useState, useEffect } from "react"
+import { motion, useInView } from "framer-motion"
+import { useState, useEffect, useRef } from "react"
 import Lenis from "lenis"
 import Logo from "../components/Logo"
 
-// The invitation is designed for a real phone's viewport (~390px wide), not
-// this small a frame -- rendering the iframe at our display size squeezes
-// its layout. Instead the iframe renders at a real mobile viewport size and
-// gets visually scaled down as a whole (transform: scale), the same trick
-// device-preview tools use, so the invitation looks exactly as it does on
-// an actual phone, just smaller.
-const PHONE_SCREEN_WIDTH = 240
+// Every invitation is designed for a real phone's viewport (~390px wide),
+// not whatever small frame it's previewed in here -- rendering an iframe at
+// the display size squeezes its layout. Instead every preview iframe always
+// renders at this real mobile viewport and gets visually scaled down as a
+// whole (transform: scale), the same trick device-preview tools use, so
+// each one looks exactly as it does on an actual phone, just smaller.
 const DEMO_VIEWPORT_WIDTH = 390
 const DEMO_VIEWPORT_HEIGHT = 844
-const DEMO_SCALE = PHONE_SCREEN_WIDTH / DEMO_VIEWPORT_WIDTH
 
-// The actual live Dark Luxury demo, embedded and interactive -- not a
-// recording or a fake mockup. Visitors tap the real envelope and scroll
-// through the real invitation, right inside the hero. Mounted after a short
-// delay so this (a full second copy of the page, with its own video/fonts)
-// doesn't compete with Landing's own first paint.
-function InvitationPreview() {
+// The actual live page, embedded and interactive -- not a recording or a
+// fake mockup. Visitors tap the real envelope and scroll through the real
+// invitation. Lazy: nothing mounts (no iframe, no second copy of a whole
+// page's assets) until this has actually scrolled into view, so having
+// several of these on one page (the template gallery) doesn't load all of
+// them at once.
+function LivePreviewPhone({ src, width, delay = 300 }) {
+  const containerRef = useRef(null)
+  const inView = useInView(containerRef, { once: true, margin: "200px" })
   const [ready, setReady] = useState(false)
+  const scale = width / DEMO_VIEWPORT_WIDTH
 
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 400)
+    if (!inView) return
+    const t = setTimeout(() => setReady(true), delay)
     return () => clearTimeout(t)
-  }, [])
+  }, [inView, delay])
 
   return (
-    <div className="relative mx-auto" style={{ width: PHONE_SCREEN_WIDTH + 20 }}>
-      <div className="absolute -inset-12 rounded-full blur-3xl opacity-40 pointer-events-none"
-        style={{ background: "radial-gradient(circle, rgba(201,169,110,0.35), transparent 70%)" }} />
+    <div ref={containerRef} className="relative rounded-[1.9rem] overflow-hidden bg-black"
+      style={{ width, height: width * DEMO_VIEWPORT_HEIGHT / DEMO_VIEWPORT_WIDTH }}>
+      {ready ? (
+        <iframe src={src} title={`Live Lumivite preview — ${src}`} loading="lazy"
+          style={{
+            width: DEMO_VIEWPORT_WIDTH, height: DEMO_VIEWPORT_HEIGHT, border: 0,
+            transform: `scale(${scale})`, transformOrigin: "top left",
+            position: "absolute", top: 0, left: 0,
+          }} />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center"
+          style={{ background: "radial-gradient(ellipse at 50% 30%, #2d1a0e 0%, #0a0806 70%)" }}>
+          <div className="w-6 h-6 rounded-full animate-spin" style={{ border: "2px solid rgba(201,169,110,0.25)", borderTopColor: "#c9a96e" }} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+// The rounded phone bezel/notch chrome shared by every live preview.
+function PhoneFrame({ children, width, glow }) {
+  return (
+    <div className="relative mx-auto" style={{ width: width + 20 }}>
+      {glow && (
+        <div className="absolute -inset-12 rounded-full blur-3xl opacity-40 pointer-events-none"
+          style={{ background: "radial-gradient(circle, rgba(201,169,110,0.35), transparent 70%)" }} />
+      )}
       <div className="relative rounded-[2.5rem] p-2.5 shadow-2xl" style={{ background: "#15110c", border: "1px solid rgba(201,169,110,0.3)" }}>
         <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-16 h-4 bg-black rounded-full z-20" />
-        <div className="relative rounded-[1.9rem] overflow-hidden bg-black"
-          style={{ width: PHONE_SCREEN_WIDTH, height: PHONE_SCREEN_WIDTH * DEMO_VIEWPORT_HEIGHT / DEMO_VIEWPORT_WIDTH }}>
-          {ready ? (
-            <iframe src="/demo" title="Live Lumivite invitation demo" loading="lazy"
-              style={{
-                width: DEMO_VIEWPORT_WIDTH, height: DEMO_VIEWPORT_HEIGHT, border: 0,
-                transform: `scale(${DEMO_SCALE})`, transformOrigin: "top left",
-                position: "absolute", top: 0, left: 0,
-              }} />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center"
-              style={{ background: "radial-gradient(ellipse at 50% 30%, #2d1a0e 0%, #0a0806 70%)" }}>
-              <div className="w-8 h-8 rounded-full animate-spin" style={{ border: "2px solid rgba(201,169,110,0.25)", borderTopColor: "#c9a96e" }} />
-            </div>
-          )}
-        </div>
+        {children}
       </div>
+    </div>
+  )
+}
+
+function InvitationPreview() {
+  return (
+    <div>
+      <PhoneFrame width={240} glow>
+        <LivePreviewPhone src="/demo" width={240} delay={400} />
+      </PhoneFrame>
       <p className="text-center text-white/30 text-xs mt-4 tracking-wide">👆 Tap to open — this is the real thing</p>
     </div>
   )
@@ -241,191 +263,30 @@ export default function Landing() {
       <p className="text-white/40 mb-12 text-sm">Click any template to see a live demo</p>
       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
 
-      {/* Template 1 - Dark Luxury */}
-      <a href="/demo" className="group block">
-        <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.3 }}
-          className="rounded-3xl overflow-hidden border border-white/10 shadow-2xl"
-          style={{ background: "radial-gradient(ellipse at 50% 0%, #3d2314, #0d0a08)" }}>
-          <div className="p-10 text-center">
-            <p className="text-[#c9a96e] text-xs tracking-widest uppercase mb-4">You're invited</p>
-            <p className="font-serif text-4xl font-light text-white mb-1">Christopher</p>
-            <p className="text-[#c9a96e] text-2xl font-serif italic">&</p>
-            <p className="font-serif text-4xl font-light text-white mb-6">Joelle</p>
-            <div className="flex gap-2 justify-center mb-4">
-              {["198","03","00","34"].map((v,i) => (
-                <div key={i} className="w-12 h-12 bg-white/10 rounded-lg flex items-center justify-center text-sm font-bold text-white">{v}</div>
-              ))}
-            </div>
-            <p className="text-white/30 text-xs tracking-widest">TAP TO OPEN</p>
+      {[
+        { src: "/demo", name: "Dark Luxury", color: "#c9a96e", bg: "radial-gradient(ellipse at 50% 0%, #3d2314, #0d0a08)", border: "rgba(255,255,255,0.1)", footerBg: "rgba(0,0,0,0.3)" },
+        { src: "/demo2", name: "Garden Romance", color: "#4a7c59", bg: "linear-gradient(135deg, #f5f0e8, #e8f0e9)", border: "rgba(74,124,89,0.2)", footerBg: "rgba(74,124,89,0.1)" },
+        { src: "/demo3", name: "Rose Gold & Blush", color: "#B76E79", bg: "linear-gradient(160deg, #FDF6F0, #F9E0E0, #F5D5D5)", border: "rgba(183,110,121,0.2)", footerBg: "rgba(183,110,121,0.08)" },
+        { src: "/demo4", name: "Cinematic Sand & Seal", color: "#c4a35a", bg: "radial-gradient(ellipse at 50% 0%, #5c4420, #1f1810)", border: "rgba(196,163,90,0.3)", footerBg: "rgba(196,163,90,0.06)" },
+        { src: "/demo5", name: "🎬 Premiere — Video & Calendar", color: "#e0b589", bg: "radial-gradient(ellipse at 50% 30%, #3d1018 0%, #140608 70%)", border: "rgba(224,181,137,0.3)", footerBg: "rgba(224,181,137,0.06)" },
+        { src: "/demo-birthday", name: "🎂 Golden Soirée — Birthday", color: "#d4af37", bg: "radial-gradient(ellipse at 50% 38%, #141c2e 0%, #0e1320 45%, #0a0e18 85%)", border: "rgba(212,175,55,0.3)", footerBg: "rgba(212,175,55,0.06)" },
+        { src: "/demo-occasion", name: "✨ The Occasion — Any Event", color: "#bfa15f", bg: "radial-gradient(ellipse at 50% 38%, #14241a 0%, #0c160f 45%, #070d09 85%)", border: "rgba(191,161,95,0.25)", footerBg: "rgba(191,161,95,0.06)" },
+      ].map((t, i) => (
+        <motion.div key={t.src} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+          transition={{ delay: i * 0.06 }} viewport={{ once: true }}
+          className="group rounded-3xl overflow-hidden shadow-2xl"
+          style={{ background: t.bg, border: `1px solid ${t.border}` }}>
+          <div className="pt-8 pb-6 flex justify-center">
+            <PhoneFrame width={180}>
+              <LivePreviewPhone src={t.src} width={180} delay={200 + i * 150} />
+            </PhoneFrame>
           </div>
-          <div className="bg-black/30 py-3 px-6 flex items-center justify-between">
-            <span className="text-[#c9a96e] text-sm font-medium">Dark Luxury</span>
-            <span className="text-white/40 text-xs group-hover:text-[#c9a96e] transition">View Demo →</span>
-          </div>
+          <a href={t.src} className="block py-3 px-6 flex items-center justify-between" style={{ background: t.footerBg }}>
+            <span className="text-sm font-medium" style={{ color: t.color }}>{t.name}</span>
+            <span className="text-xs transition opacity-60 group-hover:opacity-100" style={{ color: t.color }}>View Full Page →</span>
+          </a>
         </motion.div>
-      </a>
-
-      {/* Template 2 - Botanical */}
-      <a href="/demo2" className="group block">
-        <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.3 }}
-          className="rounded-3xl overflow-hidden border border-[#4a7c59]/20 shadow-2xl"
-          style={{ background: "linear-gradient(135deg, #f5f0e8, #e8f0e9)" }}>
-          <div className="p-10 text-center">
-            <p className="text-[#4a7c59] text-xs tracking-widest uppercase mb-4 font-medium">You're invited</p>
-            <p className="text-4xl font-light text-[#2d3a2e] mb-1" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Christopher</p>
-            <p className="text-[#4a7c59] text-2xl italic" style={{ fontFamily: "'Cormorant Garamond', serif" }}>&</p>
-            <p className="text-4xl font-light text-[#2d3a2e] mb-6" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Joelle</p>
-            <div className="flex gap-2 justify-center mb-4">
-              {["198","03","00","34"].map((v,i) => (
-                <div key={i} className="w-12 h-12 bg-[#4a7c59]/10 border border-[#4a7c59]/30 rounded-lg flex items-center justify-center text-sm font-bold text-[#2d5a3d]">{v}</div>
-              ))}
-            </div>
-            <p className="text-[#4a7c59]/40 text-xs tracking-widest">TAP TO OPEN</p>
-          </div>
-          <div className="bg-[#4a7c59]/10 py-3 px-6 flex items-center justify-between border-t border-[#4a7c59]/10">
-            <span className="text-[#4a7c59] text-sm font-medium">Garden Romance</span>
-            <span className="text-[#4a7c59]/40 text-xs group-hover:text-[#4a7c59] transition">View Demo →</span>
-          </div>
-        </motion.div>
-        </a>
-
-
-      {/* Template 3 - Rose Gold */}
-      <a href="/demo3" className="group block">
-        <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.3 }}
-          className="rounded-3xl overflow-hidden shadow-2xl"
-          style={{ background: "linear-gradient(160deg, #FDF6F0, #F9E0E0, #F5D5D5)", border: "1px solid rgba(183,110,121,0.2)" }}>
-          <div className="p-10 text-center">
-            <p className="text-xs tracking-widest uppercase mb-4 font-medium" style={{ color: "#B76E79" }}>You're invited</p>
-            <p className="text-4xl font-light mb-1" style={{ fontFamily: "'Cormorant Garamond', serif", color: "#5C2D35" }}>Christopher</p>
-            <p className="text-2xl italic" style={{ color: "#B76E79", fontFamily: "'Cormorant Garamond', serif" }}>&</p>
-            <p className="text-4xl font-light mb-6" style={{ fontFamily: "'Cormorant Garamond', serif", color: "#5C2D35" }}>Joelle</p>
-            <div className="flex gap-2 justify-center mb-4">
-              {["198","03","00","34"].map((v,i) => (
-                <div key={i} className="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-light"
-                  style={{ background: "rgba(183,110,121,0.12)", border: "1px solid rgba(183,110,121,0.35)", color: "#8B4D3B" }}>{v}</div>
-              ))}
-            </div>
-            <p className="text-xs tracking-widest opacity-40" style={{ color: "#B76E79" }}>TAP TO OPEN</p>
-          </div>
-          <div className="py-3 px-6 flex items-center justify-between"
-            style={{ background: "rgba(183,110,121,0.08)", borderTop: "1px solid rgba(183,110,121,0.12)" }}>
-            <span className="text-sm font-medium" style={{ color: "#B76E79" }}>Rose Gold & Blush</span>
-            <span className="text-xs transition group-hover:opacity-100" style={{ color: "rgba(183,110,121,0.5)" }}>View Demo →</span>
-          </div>
-        </motion.div>
-      </a>
-
-      {/* Template 4 - Cinematic Sand & Seal */}
-      <a href="/demo4" className="group block">
-        <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.3 }}
-          className="rounded-3xl overflow-hidden shadow-2xl"
-          style={{ background: "radial-gradient(ellipse at 50% 0%, #5c4420, #1f1810)", border: "1px solid rgba(196,163,90,0.3)" }}>
-          <div className="p-10 text-center">
-            <p className="text-xs tracking-widest uppercase mb-4 font-medium" style={{ color: "#c4a35a" }}>You're invited</p>
-            <p className="font-serif text-4xl font-light text-white mb-1">Christopher</p>
-            <p className="text-2xl italic mb-1" style={{ color: "#c4a35a", fontFamily: "'Cormorant Garamond', serif" }}>&</p>
-            <p className="font-serif text-4xl font-light text-white mb-6">Joelle</p>
-            <div className="flex gap-2 justify-center mb-4">
-              {["198","03","00","34"].map((v,i) => (
-                <div key={i} className="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold"
-                  style={{ background: "rgba(196,163,90,0.12)", border: "1px solid rgba(196,163,90,0.35)", color: "#c4a35a" }}>{v}</div>
-              ))}
-            </div>
-            <p className="text-xs tracking-widest opacity-40" style={{ color: "#c4a35a" }}>TAP TO OPEN</p>
-          </div>
-          <div className="py-3 px-6 flex items-center justify-between"
-            style={{ background: "rgba(196,163,90,0.06)", borderTop: "1px solid rgba(196,163,90,0.15)" }}>
-            <span className="text-sm font-medium" style={{ color: "#c4a35a" }}>Cinematic Sand & Seal</span>
-            <span className="text-xs transition group-hover:opacity-100" style={{ color: "rgba(196,163,90,0.5)" }}>View Demo →</span>
-          </div>
-        </motion.div>
-      </a>
-
-      {/* Template 5 - Premiere */}
-      <a href="/demo5" className="group block">
-        <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.3 }}
-          className="rounded-3xl overflow-hidden shadow-2xl relative"
-          style={{ background: "radial-gradient(ellipse at 50% 30%, #3d1018 0%, #140608 70%)", border: "1px solid rgba(224,181,137,0.3)" }}>
-          <div className="p-10 text-center relative overflow-hidden">
-            <div className="absolute top-5 right-5 w-9 h-9 rounded-full flex items-center justify-center text-sm"
-              style={{ background: "rgba(224,181,137,0.12)", border: "1px solid rgba(224,181,137,0.3)" }}>🎬</div>
-            <p className="text-xs tracking-widest uppercase mb-4 font-medium" style={{ color: "#e0b589" }}>We're getting married</p>
-            <p className="font-serif text-4xl font-light text-white mb-1">Christopher</p>
-            <p className="text-2xl font-serif italic" style={{ color: "#e0b589" }}>&</p>
-            <p className="font-serif text-4xl font-light text-white mb-6">Joelle</p>
-            <div className="flex gap-2 justify-center mb-4">
-              {["341","05","29","48"].map((v,i) => (
-                <div key={i} className="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold"
-                  style={{ background: "rgba(224,181,137,0.1)", border: "1px solid rgba(224,181,137,0.3)", color: "#e0b589" }}>{v}</div>
-              ))}
-            </div>
-            <p className="text-xs tracking-widest opacity-40" style={{ color: "#e0b589" }}>SCROLL TO BEGIN</p>
-          </div>
-          <div className="py-3 px-6 flex items-center justify-between"
-            style={{ background: "rgba(224,181,137,0.06)", borderTop: "1px solid rgba(224,181,137,0.15)" }}>
-            <span className="text-sm font-medium" style={{ color: "#e0b589" }}>🎬 Premiere — Video &amp; Calendar</span>
-            <span className="text-xs transition group-hover:opacity-100" style={{ color: "rgba(224,181,137,0.5)" }}>View Demo →</span>
-          </div>
-        </motion.div>
-      </a>
-
-      {/* Template 6 - Birthday Golden Soirée */}
-      <a href="/demo-birthday" className="group block">
-        <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.3 }}
-          className="rounded-3xl overflow-hidden shadow-2xl relative"
-          style={{ background: "radial-gradient(ellipse at 50% 38%, #141c2e 0%, #0e1320 45%, #0a0e18 85%)", border: "1px solid rgba(212,175,55,0.3)" }}>
-          <div className="p-10 text-center relative overflow-hidden">
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none"
-              style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: "9rem", color: "rgba(212,175,55,0.12)", lineHeight: 1 }}>
-              30
-            </div>
-            <p className="text-xs tracking-widest uppercase mb-4 font-medium relative" style={{ color: "#d4af37" }}>You're invited</p>
-            <p className="font-serif text-4xl font-light text-white mb-1 relative">Sofia</p>
-            <p className="text-lg italic mb-6 relative" style={{ color: "#d4af37", fontFamily: "'Great Vibes', cursive" }}>is turning 30</p>
-            <div className="flex gap-2 justify-center mb-4 relative">
-              {["156","05","24","44"].map((v,i) => (
-                <div key={i} className="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold"
-                  style={{ background: "rgba(212,175,55,0.1)", border: "1px solid rgba(212,175,55,0.3)", color: "#d4af37" }}>{v}</div>
-              ))}
-            </div>
-            <p className="text-xs tracking-widest opacity-40 relative" style={{ color: "#d4af37" }}>TAP TO OPEN</p>
-          </div>
-          <div className="py-3 px-6 flex items-center justify-between"
-            style={{ background: "rgba(212,175,55,0.06)", borderTop: "1px solid rgba(212,175,55,0.15)" }}>
-            <span className="text-sm font-medium" style={{ color: "#d4af37" }}>🎂 Golden Soirée — Birthday</span>
-            <span className="text-xs transition group-hover:opacity-100" style={{ color: "rgba(212,175,55,0.5)" }}>View Demo →</span>
-          </div>
-        </motion.div>
-      </a>
-
-      {/* Template 7 - The Occasion */}
-      <a href="/demo-occasion" className="group block">
-        <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.3 }}
-          className="rounded-3xl overflow-hidden shadow-2xl relative"
-          style={{ background: "radial-gradient(ellipse at 50% 38%, #14241a 0%, #0c160f 45%, #070d09 85%)", border: "1px solid rgba(191,161,95,0.25)" }}>
-          <div className="p-10 text-center relative overflow-hidden">
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" style={{ opacity: 0.14 }}>
-              <div style={{ width: 140, height: 140, borderRadius: "50%", border: "1.5px solid #bfa15f" }} />
-            </div>
-            <p className="text-xs tracking-widest uppercase mb-4 font-medium relative" style={{ color: "#bfa15f" }}>You're invited</p>
-            <p className="font-serif text-4xl font-light text-white mb-1 relative">Lea & Marc</p>
-            <p className="text-lg italic mb-6 relative" style={{ color: "#bfa15f", fontFamily: "'Great Vibes', cursive" }}>are getting engaged</p>
-            <div className="flex gap-2 justify-center mb-4 relative">
-              {["208","06","47","03"].map((v,i) => (
-                <div key={i} className="w-12 h-12 rounded-lg flex items-center justify-center text-sm font-bold"
-                  style={{ background: "rgba(191,161,95,0.1)", border: "1px solid rgba(191,161,95,0.3)", color: "#bfa15f" }}>{v}</div>
-              ))}
-            </div>
-            <p className="text-xs tracking-widest opacity-40 relative" style={{ color: "#bfa15f" }}>TAP TO OPEN</p>
-          </div>
-          <div className="py-3 px-6 flex items-center justify-between"
-            style={{ background: "rgba(191,161,95,0.06)", borderTop: "1px solid rgba(191,161,95,0.15)" }}>
-            <span className="text-sm font-medium" style={{ color: "#bfa15f" }}>✨ The Occasion — Any Event</span>
-            <span className="text-xs transition group-hover:opacity-100" style={{ color: "rgba(191,161,95,0.5)" }}>View Demo →</span>
-          </div>
-        </motion.div>
-      </a>
+      ))}
 
       </div>
 
