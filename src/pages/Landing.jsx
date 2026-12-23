@@ -3,6 +3,17 @@ import { useState, useEffect } from "react"
 import Lenis from "lenis"
 import Logo from "../components/Logo"
 
+// The invitation is designed for a real phone's viewport (~390px wide), not
+// this small a frame -- rendering the iframe at our display size squeezes
+// its layout. Instead the iframe renders at a real mobile viewport size and
+// gets visually scaled down as a whole (transform: scale), the same trick
+// device-preview tools use, so the invitation looks exactly as it does on
+// an actual phone, just smaller.
+const PHONE_SCREEN_WIDTH = 240
+const DEMO_VIEWPORT_WIDTH = 390
+const DEMO_VIEWPORT_HEIGHT = 844
+const DEMO_SCALE = PHONE_SCREEN_WIDTH / DEMO_VIEWPORT_WIDTH
+
 // The actual live Dark Luxury demo, embedded and interactive -- not a
 // recording or a fake mockup. Visitors tap the real envelope and scroll
 // through the real invitation, right inside the hero. Mounted after a short
@@ -17,15 +28,20 @@ function InvitationPreview() {
   }, [])
 
   return (
-    <div className="relative mx-auto" style={{ width: 260 }}>
+    <div className="relative mx-auto" style={{ width: PHONE_SCREEN_WIDTH + 20 }}>
       <div className="absolute -inset-12 rounded-full blur-3xl opacity-40 pointer-events-none"
         style={{ background: "radial-gradient(circle, rgba(201,169,110,0.35), transparent 70%)" }} />
       <div className="relative rounded-[2.5rem] p-2.5 shadow-2xl" style={{ background: "#15110c", border: "1px solid rgba(201,169,110,0.3)" }}>
         <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-16 h-4 bg-black rounded-full z-20" />
-        <div className="relative rounded-[1.9rem] overflow-hidden bg-black" style={{ aspectRatio: "9/19.5" }}>
+        <div className="relative rounded-[1.9rem] overflow-hidden bg-black"
+          style={{ width: PHONE_SCREEN_WIDTH, height: PHONE_SCREEN_WIDTH * DEMO_VIEWPORT_HEIGHT / DEMO_VIEWPORT_WIDTH }}>
           {ready ? (
             <iframe src="/demo" title="Live Lumivite invitation demo" loading="lazy"
-              className="absolute inset-0 w-full h-full border-0" />
+              style={{
+                width: DEMO_VIEWPORT_WIDTH, height: DEMO_VIEWPORT_HEIGHT, border: 0,
+                transform: `scale(${DEMO_SCALE})`, transformOrigin: "top left",
+                position: "absolute", top: 0, left: 0,
+              }} />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center"
               style={{ background: "radial-gradient(ellipse at 50% 30%, #2d1a0e 0%, #0a0806 70%)" }}>
