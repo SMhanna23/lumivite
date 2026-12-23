@@ -1,5 +1,6 @@
 import { motion } from "framer-motion"
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import Lenis from "lenis"
 import Logo from "../components/Logo"
 
 const features = [
@@ -106,6 +107,24 @@ const faqs = [
 
 export default function Landing() {
   const [openFaq, setOpenFaq] = useState(null)
+
+  // Smooth scroll, scoped to this page only -- torn down on navigating away
+  // so it never touches Admin, the Partner Portal, or any invitation page.
+  // Framer Motion's whileInView reveals (used throughout this page) trigger
+  // off element visibility, not scroll mechanics, so they're unaffected.
+  useEffect(() => {
+    const lenis = new Lenis({ duration: 1.1, smoothWheel: true })
+    let rafId
+    const raf = (time) => {
+      lenis.raf(time)
+      rafId = requestAnimationFrame(raf)
+    }
+    rafId = requestAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(rafId)
+      lenis.destroy()
+    }
+  }, [])
 
   return (
     <div className="min-h-screen bg-[#0a0806] text-white overflow-x-hidden"
