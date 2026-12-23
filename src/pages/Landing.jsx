@@ -1,7 +1,69 @@
-import { motion } from "framer-motion"
-import { useState, useEffect } from "react"
+import { motion, AnimatePresence } from "framer-motion"
+import { useState, useEffect, useRef } from "react"
 import Lenis from "lenis"
 import Logo from "../components/Logo"
+
+// A looping preview of the real product, not a decorative mockup: the exact
+// envelope-opening video every Dark Luxury invitation uses, framed like a
+// phone. Once the envelope visibly finishes opening, a reveal screen (the
+// same couple/countdown content shown in the template gallery below) fades
+// in, then the video restarts and the cycle repeats.
+function InvitationPreview() {
+  const videoRef = useRef(null)
+  const [revealed, setRevealed] = useState(false)
+
+  useEffect(() => {
+    const v = videoRef.current
+    if (!v) return
+    const onTimeUpdate = () => {
+      if (v.duration && v.currentTime >= v.duration - 0.2) setRevealed(true)
+    }
+    const onEnded = () => {
+      setRevealed(false)
+      v.currentTime = 0
+      v.play().catch(() => {})
+    }
+    v.addEventListener("timeupdate", onTimeUpdate)
+    v.addEventListener("ended", onEnded)
+    v.play().catch(() => {})
+    return () => {
+      v.removeEventListener("timeupdate", onTimeUpdate)
+      v.removeEventListener("ended", onEnded)
+    }
+  }, [])
+
+  return (
+    <div className="relative mx-auto" style={{ width: 260 }}>
+      <div className="absolute -inset-12 rounded-full blur-3xl opacity-40 pointer-events-none"
+        style={{ background: "radial-gradient(circle, rgba(201,169,110,0.35), transparent 70%)" }} />
+      <div className="relative rounded-[2.5rem] p-2.5 shadow-2xl" style={{ background: "#15110c", border: "1px solid rgba(201,169,110,0.3)" }}>
+        <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-16 h-4 bg-black rounded-full z-20" />
+        <div className="relative rounded-[1.9rem] overflow-hidden bg-black" style={{ aspectRatio: "9/19.5" }}>
+          <video ref={videoRef} src="/BlackEnvelope.mp4" muted playsInline preload="auto"
+            className="absolute inset-0 w-full h-full object-cover" />
+          <AnimatePresence>
+            {revealed && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                transition={{ duration: 0.6 }}
+                className="absolute inset-0 flex flex-col items-center justify-center text-center px-6"
+                style={{ background: "radial-gradient(ellipse at 50% 30%, #2d1a0e 0%, #0a0806 70%)" }}>
+                <p className="text-[#c9a96e] text-[0.6rem] tracking-[0.3em] uppercase mb-3">You're Invited</p>
+                <p className="font-serif text-2xl font-light text-white">Christopher</p>
+                <p className="text-[#c9a96e] text-lg font-serif italic my-0.5">&amp;</p>
+                <p className="font-serif text-2xl font-light text-white mb-4">Joelle</p>
+                <div className="flex gap-1.5">
+                  {["198", "03", "00", "34"].map((v, i) => (
+                    <div key={i} className="w-9 h-9 bg-white/10 rounded-md flex items-center justify-center text-xs font-bold text-white">{v}</div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const features = [
   { icon: "💍", title: "Stunning Templates", desc: "7 luxury designs that make guests say WOW the moment they open their invitation" },
@@ -138,46 +200,41 @@ export default function Landing() {
       </nav>
 
       {/* Hero */}
-      <section className="relative min-h-screen flex flex-col items-center justify-center text-center px-6"
+      <section className="relative min-h-screen flex items-center px-6 py-32"
         style={{ background: "radial-gradient(ellipse at 50% 30%, #2d1a0e 0%, #0a0806 65%)" }}>
 
-        {/* Floating petals */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <motion.div key={i} className="absolute text-lg"
-              initial={{ x: `${Math.random() * 100}vw`, y: -20 }}
-              animate={{ y: "105vh", rotate: 360 }}
-              transition={{ duration: 8 + Math.random() * 6, repeat: Infinity, delay: Math.random() * 8, ease: "linear" }}>
-              {["🌸", "🌹", "✿"][Math.floor(Math.random() * 3)]}
-            </motion.div>
-          ))}
-        </div>
+        <div className="relative z-10 max-w-6xl mx-auto grid md:grid-cols-2 gap-16 items-center w-full">
+          <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2 }}
+            className="text-center md:text-left">
+            <p className="text-[#c9a96e] tracking-[0.4em] text-xs uppercase mb-6">Digital Wedding Invitations</p>
+            <h1 className="font-serif text-5xl md:text-6xl font-light leading-tight mb-6">
+              Your Love Story<br />
+              <span className="text-[#c9a96e] italic">Deserves More</span><br />
+              Than Paper
+            </h1>
+            <p className="text-white/50 text-lg max-w-xl mx-auto md:mx-0 mb-8 leading-relaxed">
+              Stunning animated digital invitations with cinematic video, music, RSVP tracking, and personalized guest links. Starting at $89.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start mb-10">
+              <a href="#demos" className="bg-[#c9a96e] text-black font-semibold px-8 py-4 rounded-full hover:bg-[#b8965d] transition text-sm tracking-wider">
+                SEE LIVE DEMOS
+              </a>
+              <a href="/order" className="border border-white/20 text-white px-8 py-4 rounded-full hover:border-[#c9a96e] hover:text-[#c9a96e] transition text-sm tracking-wider">
+                ORDER NOW
+              </a>
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 justify-center md:justify-start text-white/40 text-xs tracking-wide">
+              <span>✦ 7 Stunning Templates</span>
+              <span>✦ 24–48h Delivery</span>
+              <span>✦ Bilingual AR / EN</span>
+              <span>✦ Live RSVP Tracking</span>
+            </div>
+          </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2 }}
-          className="relative z-10 max-w-4xl">
-          <p className="text-[#c9a96e] tracking-[0.4em] text-xs uppercase mb-6">Digital Wedding Invitations</p>
-          <h1 className="font-serif text-5xl md:text-7xl font-light leading-tight mb-6">
-            Your Love Story<br />
-            <span className="text-[#c9a96e] italic">Deserves More</span><br />
-            Than Paper
-          </h1>
-          <p className="text-white/50 text-lg max-w-xl mx-auto mb-10 leading-relaxed">
-            Stunning animated digital invitations with cinematic video, music, RSVP tracking, and personalized guest links. Starting at $89.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href="#demos" className="bg-[#c9a96e] text-black font-semibold px-8 py-4 rounded-full hover:bg-[#b8965d] transition text-sm tracking-wider">
-              SEE LIVE DEMOS
-            </a>
-            <a href="https://wa.me/96171444328?text=Hi! I want a digital wedding invitation"
-              target="_blank" rel="noopener noreferrer"
-              className="border border-white/20 text-white px-8 py-4 rounded-full hover:border-[#c9a96e] hover:text-[#c9a96e] transition text-sm tracking-wider">
-              WHATSAPP US
-            </a>
-            <a href="/order" className="bg-[#c9a96e] text-black font-semibold px-8 py-4 rounded-full hover:bg-[#b8965d] transition text-sm tracking-wider">
-              ORDER NOW
-            </a>
-          </div>
-        </motion.div>
+          <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1, delay: 0.3 }}>
+            <InvitationPreview />
+          </motion.div>
+        </div>
 
         <motion.div className="absolute bottom-10 left-1/2 flex flex-col items-center gap-2"
           initial={{ x: "-50%" }} animate={{ x: "-50%", y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 2 }}>
